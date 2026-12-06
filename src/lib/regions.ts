@@ -304,8 +304,9 @@ const REST_OF_WORLD: Country[] = GLOBAL_REST_NAMES.map(([name, id, currency, sym
   insuranceRate: 0.03,
   exchangeRateToUSD: exRate,
   isTier1: TIER_1_MARKETS.has(id),
-  metros: MAJOR_METROS[id] || [
+  metros: [
     { id: `${id.toLowerCase()}-cap`, name: `${name} Central Hub`, taxRate: tax },
+    ...(MAJOR_METROS[id] || []),
   ],
 })).filter((country) => !EXISTING_COUNTRY_IDS.has(country.id));
 

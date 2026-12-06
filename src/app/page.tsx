@@ -25,7 +25,7 @@ function normalizeCatalogText(value: unknown): string {
     .trim();
 }
 
-type CatalogTab = 'cars' | 'bikes' | 'gadgets' | 'phones' | 'laptops';
+type CatalogTab = 'cars' | 'bikes' | 'gadgets';
 
 function classifyGadget(item: Record<string, unknown>): 'phones' | 'laptops' | null {
   const text = normalizeCatalogText([
@@ -55,10 +55,7 @@ function isValidCatalogEntry(item: Record<string, unknown>, table: CatalogTab): 
     INVALID_CATALOG_WORDS.some((word) => new RegExp(`\\b${word}\\b`).test(combined))
   ) return false;
 
-  if (table === 'gadgets' || table === 'phones' || table === 'laptops') {
-    const type = classifyGadget(item);
-    return type !== null && (table === 'gadgets' || table === type);
-  }
+  if (table === 'gadgets') return true;
 
   const deviceType = classifyGadget(item);
   if (deviceType) return false;
@@ -86,7 +83,7 @@ export default function HomePage() {
   const locationSelectionMade = useRef(false);
   
   // Updated to support 4 tabs including spare-parts
-  const [activeTab, setActiveTab] = useState<'cars' | 'bikes' | 'gadgets' | 'phones' | 'laptops' | 'spare-parts'>('cars');
+  const [activeTab, setActiveTab] = useState<'cars' | 'bikes' | 'gadgets' | 'spare-parts'>('cars');
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
@@ -259,8 +256,6 @@ export default function HomePage() {
               { key: 'cars', label: 'Supercars' },
               { key: 'bikes', label: 'Superbikes' },
               { key: 'gadgets', label: 'Flagships & Tech' },
-              { key: 'phones', label: 'Phones' },
-              { key: 'laptops', label: 'Laptops' },
               { key: 'spare-parts', label: '⚙️ Spare Parts & Assembly Lab' },
             ] as const
           ).map((tab) => (
@@ -315,11 +310,7 @@ export default function HomePage() {
                     ? 'Verified Supercars'
                     : activeTab === 'bikes'
                       ? 'Verified Superbikes'
-                      : activeTab === 'phones'
-                        ? 'Verified Phones'
-                        : activeTab === 'laptops'
-                          ? 'Verified Laptops'
-                          : 'Flagships & Tech'}
+                      : 'Flagships & Tech'}
                 </h2>
                 <p className="text-xs text-neutral-400 mt-1">
                   Showing verified on-road pricing for <span className="text-amber-400 font-bold">{selectedCity} ({region.name})</span> in {region.currency}
@@ -359,7 +350,7 @@ export default function HomePage() {
                     return (
                       <Link
                         key={String(item.id)}
-                        href={`/item/${encodeURIComponent(String(item.id))}?t=${activeTab === 'phones' || activeTab === 'laptops' ? 'gadgets' : activeTab}${activeTab === 'phones' || activeTab === 'laptops' ? `&device=${activeTab}` : ''}`}
+                        href={`/item/${encodeURIComponent(String(item.id))}?t=${activeTab}`}
                         className="group rounded-2xl border border-white/10 bg-neutral-950 p-4 transition duration-300 hover:border-amber-400/50 hover:shadow-[0_0_20px_rgba(251,191,36,0.15)] block"
                       >
                         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-neutral-900">

@@ -143,7 +143,7 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     rate: 0.016,
     symbol: 'S$',
     vatRate: 0.09,
-    regFee: 0.10,
+    regFee: 1.10,
     dialCode: '+65',
     cities: ['Singapore Central', 'Marina Bay', 'Orchard', 'Sentosa'],
   },
@@ -217,7 +217,7 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     rate: 0.018,
     symbol: 'A$',
     vatRate: 0.10,
-    regFee: 0.05,
+    regFee: 0.33,
     dialCode: '+61',
     cityTaxRates: {
       Sydney: 0.15, Melbourne: 0.14, Brisbane: 0.13,
