@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { supabase, supabaseConfigError } from '@/lib/supabase';
 import {
   CATEGORIES,
   COUNTRIES,
@@ -20,10 +20,14 @@ interface Hit {
   brand: string;
   name: string;
   thumb: string | null;
+  device?: 'phones' | 'laptops';
 }
 
 const cleanTerm = (s: string) => s.replace(/[,()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
-const hitHref = (h: Hit) => `/item/${encodeURIComponent(h.id)}?t=${h.table}`;
+const hitHref = (h: Hit) => `/item/${encodeURIComponent(h.id)}?t=${h.table}${h.device ? `&device=${h.device}` : ''}`;
+const searchableText = (value: unknown) =>
+  JSON.stringify(value ?? '').toLowerCase().replace(/[_-]+/g, ' ');
+const PAGE_SIZE = 500;
 
 export function SearchBox({
   mode = 'filter',
@@ -40,47 +44,111 @@ export function SearchBox({
   const [q, setQ] = useState(initial);
   const [hits, setHits] = useState<Hit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const catalogCache = useRef<Partial<Record<Table, Record<string, unknown>[]>>>({});
 
   useEffect(() => {
     const term = cleanTerm(q);
-    if (term.length < 2) {
-      setHits([]);
-      setLoading(false);
-      return;
-    }
     let cancelled = false;
-    setLoading(true);
-    const timer = setTimeout(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      if (term.length < 2) {
+        setHits([]);
+        setLoading(false);
+        setSearchError('');
+        return;
+      }
+      if (!supabase) {
+        setHits([]);
+        setSearchError(supabaseConfigError);
+        setLoading(false);
+        return;
+      }
+
+      const client = supabase;
+      setLoading(true);
+      setSearchError('');
+      void (async () => {
       try {
         const groups = await Promise.all(
           TABLES.map(async (table) => {
-            const { data, error } = await supabase
-              .from(table)
-              .select('id, brand, model_name, thumbnail_url')
-              .or(`model_name.ilike.%${term}%,brand.ilike.%${term}%`)
-              .limit(4);
-            if (error || !data) return [] as Hit[];
-            return (data as Record<string, unknown>[]).map((r) => ({
-              id: String(r.id),
-              table,
-              brand: String(r.brand ?? ''),
-              name: String(r.model_name ?? ''),
-              thumb: typeof r.thumbnail_url === 'string' ? r.thumbnail_url : null,
-            }));
+            let rows = catalogCache.current[table];
+            if (!rows) {
+              const loadedRows: Record<string, unknown>[] = [];
+              let offset = 0;
+              while (!controller.signal.aborted) {
+                const { data, error } = await client
+                  .from(table)
+                  .select('*')
+                  .range(offset, offset + PAGE_SIZE - 1)
+                  .abortSignal(controller.signal);
+                if (error) throw error;
+                const page = (data ?? []) as Record<string, unknown>[];
+                loadedRows.push(...page);
+                if (page.length < PAGE_SIZE) break;
+                offset += page.length;
+              }
+              if (!controller.signal.aborted) catalogCache.current[table] = loadedRows;
+              rows = loadedRows;
+            }
+
+            const matchingRows = rows
+              .filter((row) => row.id !== null && row.id !== undefined)
+              .filter((row) => searchableText(row).includes(term.toLowerCase()))
+              .sort((a, b) => {
+                const score = (row: Record<string, unknown>) => {
+                  const brand = String(row.brand ?? '').toLowerCase();
+                  const model = String(row.model_name ?? '').toLowerCase();
+                  if (brand === term.toLowerCase() || model === term.toLowerCase()) return 0;
+                  if (brand.startsWith(term.toLowerCase()) || model.startsWith(term.toLowerCase())) return 1;
+                  if (brand.includes(term.toLowerCase()) || model.includes(term.toLowerCase())) return 2;
+                  return 3;
+                };
+                return score(a) - score(b);
+              })
+              .slice(0, 4);
+            return matchingRows.map((r) => {
+              const gadgetText = searchableText({
+                category: r.category,
+                product_type: r.product_type,
+                device_type: r.device_type,
+                model_name: r.model_name,
+                specs: r.specs,
+              });
+              const device: Hit['device'] = /\b(phone|smartphone|mobile|handset|iphone|android)\b/i.test(gadgetText)
+                ? 'phones'
+                : /\b(laptop|notebook|workstation|macbook|thinkpad|ultrabook)\b/i.test(gadgetText)
+                  ? 'laptops'
+                  : undefined;
+
+              return {
+                id: String(r.id),
+                table,
+                brand: String(r.brand ?? ''),
+                name: String(r.model_name ?? ''),
+                thumb: typeof r.thumbnail_url === 'string' ? r.thumbnail_url : null,
+                ...(table === 'gadgets' && device ? { device } : {}),
+              };
+            });
           }),
         );
         if (!cancelled) setHits(groups.flat());
-      } catch {
-        if (!cancelled) setHits([]);
+      } catch (error) {
+        if (!cancelled && !controller.signal.aborted) {
+          setHits([]);
+          setSearchError(error instanceof Error ? error.message : 'Search could not be completed.');
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && !controller.signal.aborted) setLoading(false);
       }
-    }, 250);
+      })();
+    }, term.length < 2 ? 0 : 250);
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      controller.abort();
     };
   }, [q]);
 
@@ -106,16 +174,30 @@ export function SearchBox({
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
+          setHits([]);
+          setSearchError('');
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          const term = cleanTerm(q);
+          if (mode === 'jump' && onSubmitQuery) {
+            onSubmitQuery(term);
+            setOpen(false);
+          } else if (hits[0]) {
+            go(hits[0]);
+          }
+        }}
         placeholder="Quick Search Supercars, Bikes, Gadgets..."
         className="h-10 w-full rounded-xl border border-neutral-800 bg-[#121212] px-4 text-xs text-white placeholder-neutral-500 outline-none transition focus:border-amber-500"
       />
       {showPanel && (
         <ul className="absolute left-0 right-0 top-12 z-50 max-h-96 overflow-auto rounded-xl border border-neutral-800 bg-[#121212] p-1 shadow-2xl">
           {loading && hits.length === 0 ? <li className="px-3 py-3 text-xs text-neutral-400">Searching Vault...</li> : null}
-          {!loading && hits.length === 0 ? <li className="px-3 py-3 text-xs text-neutral-500">No models found.</li> : null}
+          {!loading && searchError ? <li role="alert" className="px-3 py-3 text-xs text-red-300">{searchError}</li> : null}
+          {!loading && !searchError && hits.length === 0 ? <li className="px-3 py-3 text-xs text-neutral-500">No models found.</li> : null}
           {hits.map((h) => (
             <li key={`${h.table}:${h.id}`}>
               <button
@@ -128,7 +210,7 @@ export function SearchBox({
                 </span>
                 <div>
                   <span className="block text-xs font-bold text-white">{h.name}</span>
-                  <span className="block text-[10px] text-amber-500 uppercase">{h.brand}</span>
+                  <span className="block text-[10px] text-amber-500 uppercase">{h.brand} · {h.table}</span>
                 </div>
               </button>
             </li>
@@ -158,7 +240,7 @@ export function GlobalLocationSelector({ className = '' }: { className?: string 
             </option>
           ))}
         </optgroup>
-        <optgroup label="🌍 ALL 180+ GLOBAL TERRITORIES" className="bg-neutral-900 text-neutral-400 font-bold">
+        <optgroup label="🌍 TIER-2 & REGIONAL MARKETS" className="bg-neutral-900 text-neutral-400 font-bold">
           {restList.map((c) => (
             <option key={c.id} value={c.id} className="bg-neutral-900 text-white font-normal">
               {c.name} ({c.currency})

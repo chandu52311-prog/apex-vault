@@ -1,24 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
 
 import { REGION_REGISTRY, RegionConfig } from '@/data/regions';
-import { AFFILIATE_CONFIG } from '@/data/affiliates';
 import { calculateMonthlyEMI } from '@/data/finance';
 import { SECURITY_PACKAGES } from '@/data/securityPackages';
-import { getDealerWhatsAppUrl } from '@/data/dealerships';
+import { supabase } from '@/lib/supabase';
 
 import Footer from '@/components/Footer';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const supabase =
-  supabaseUrl.trim() && supabaseAnonKey.trim()
-    ? createClient(supabaseUrl.trim(), supabaseAnonKey.trim())
-    : null;
 
 interface ColorOption {
   name: string;
@@ -38,6 +29,8 @@ interface ProductItem {
   body_type?: string;
   fuel_type?: string;
   category?: string;
+  device_type?: string;
+  product_type?: string;
   engine_displacement?: string;
   max_power?: string;
   torque?: string;
@@ -59,12 +52,40 @@ interface ProductItem {
   thumbnail_url: string;
   gallery?: string[];
   colors?: ColorOption[];
-  specs?: Record<string, any>;
+  specs?: Record<string, unknown>;
   amazon_affiliate_url?: string;
   flipkart_affiliate_url?: string;
 }
 
-function parseColorOptions(colors: unknown, thumbnailUrl: string): ColorOption[] {
+function isValidPartnerUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function getNumericOptions(specs: Record<string, unknown> | undefined, key: string, fallback: number[]): number[] {
+  const options = specs?.[key];
+  return Array.isArray(options)
+    ? options.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+    : fallback;
+}
+
+function getSpecText(value: unknown, fallback: string): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : fallback;
+}
+
+function classifyGadget(product: ProductItem): 'phones' | 'laptops' | null {
+  const text = `${product.category ?? ''} ${product.device_type ?? ''} ${product.product_type ?? ''} ${product.model_name}`
+    .toLowerCase();
+  if (/\b(phone|smartphone|mobile|handset|iphone|android)\b/.test(text)) return 'phones';
+  if (/\b(laptop|notebook|workstation|macbook|thinkpad|ultrabook)\b/.test(text)) return 'laptops';
+  return null;
+}
+
+function parseColorOptions(colors: unknown): ColorOption[] {
   let parsed: unknown = colors;
 
   if (typeof colors === 'string') {
@@ -91,11 +112,6 @@ function parseColorOptions(colors: unknown, thumbnailUrl: string): ColorOption[]
           : typeof color.image_url === 'string' && color.image_url.trim()
             ? color.image_url.trim()
             : '';
-      const safeThumbnail =
-        typeof thumbnailUrl === 'string' && thumbnailUrl.trim()
-          ? thumbnailUrl.trim()
-          : '';
-
       return {
         name: typeof color.name === 'string' && color.name.trim()
           ? color.name.trim()
@@ -103,17 +119,32 @@ function parseColorOptions(colors: unknown, thumbnailUrl: string): ColorOption[]
         hex: typeof color.hex === 'string' && color.hex.trim()
           ? color.hex.trim()
           : '#fbbf24',
-        image: imageCandidate || safeThumbnail,
+        image: imageCandidate || undefined,
         gallery: Array.isArray(color.gallery)
-          ? color.gallery.filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
+          ? color.gallery.filter((url): url is string => typeof url === 'string' && url.trim().length > 0).map((url) => url.trim())
           : Array.isArray(color.images)
-            ? color.images.filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
+            ? color.images.filter((url): url is string => typeof url === 'string' && url.trim().length > 0).map((url) => url.trim())
             : [],
         cities: Array.isArray(color.cities)
           ? color.cities.filter((city): city is string => typeof city === 'string')
           : undefined,
       };
     });
+}
+
+function parseImageList(value: unknown): string[] {
+  let parsed = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return value.trim() ? [value.trim()] : [];
+    }
+  }
+  if (typeof parsed === 'string') return parsed.trim() ? [parsed.trim()] : [];
+  return Array.isArray(parsed)
+    ? parsed.filter((url): url is string => typeof url === 'string' && url.trim().length > 0).map((url) => url.trim())
+    : [];
 }
 
 const ANGLE_LABELS = [
@@ -130,8 +161,13 @@ function ItemDetailContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const id = (params?.id as string) || '';
-  const tableParam = searchParams.get('t') as 'cars' | 'bikes' | 'gadgets' | null;
+  const id = typeof params?.id === 'string' ? params.id : '';
+  const rawTable = searchParams.get('t');
+  const tableParam = rawTable === 'cars' || rawTable === 'bikes' || rawTable === 'gadgets'
+    ? rawTable
+    : null;
+  const rawDevice = searchParams.get('device');
+  const deviceParam = rawDevice === 'phones' || rawDevice === 'laptops' ? rawDevice : null;
 
   const [product, setProduct] = useState<ProductItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -139,6 +175,7 @@ function ItemDetailContent() {
 
   const [selectedRegion, setSelectedRegion] = useState<string>('IN');
   const [selectedCity, setSelectedCity] = useState<string>('Anantapur');
+  const regionSelectionMade = useRef(false);
 
   const [activeImage, setActiveImage] = useState<string>('');
   const [activeLabel, setActiveLabel] = useState<string>('');
@@ -153,23 +190,31 @@ function ItemDetailContent() {
 
   const [showModal, setShowModal] = useState(false);
   const [activeWorkflow, setActiveWorkflow] = useState<'booking' | 'test-drive' | 'insurance' | 'security' | null>(null);
-  const [leadForm, setLeadForm] = useState({ name: '', countryCode: '+1', phone: '' });
+  const [leadForm, setLeadForm] = useState({ name: '', countryCode: '+91', phone: '' });
   const [leadSubmitted, setLeadSubmitted] = useState(false);
   const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadError, setLeadError] = useState('');
+  const [partnerNotice, setPartnerNotice] = useState('');
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenIndex, setFullscreenIndex] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
     async function detectUserLocation() {
       try {
-        const res = await fetch('https://ipapi.co/json/');
+        const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+        if (!res.ok) return;
+        if (!res.ok) return;
         const data = await res.json();
         const userCountry = data.country_code;
         const userCity = data.city;
 
-        if (userCountry && REGION_REGISTRY[userCountry]) {
+        if (!cancelled && !regionSelectionMade.current && userCountry && REGION_REGISTRY[userCountry]) {
           setSelectedRegion(userCountry);
+          setLeadForm((prev) => ({ ...prev, countryCode: REGION_REGISTRY[userCountry].dialCode }));
           const availableCities = REGION_REGISTRY[userCountry].cities || [];
           const matchedCity = userCountry === 'IN'
             ? availableCities.find((c) => c.toLowerCase() === 'anantapur')
@@ -178,30 +223,22 @@ function ItemDetailContent() {
               );
           setSelectedCity(matchedCity || availableCities[0] || 'New York, NY');
         }
-      } catch (err) {
-        // Fallback
+      } catch {
+        // Location detection is optional; the default region remains selected.
       }
     }
     detectUserLocation();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, []);
 
-  const region: RegionConfig = REGION_REGISTRY[selectedRegion] || REGION_REGISTRY['US'] || {
-    name: 'United States',
-    currency: 'USD',
-    rate: 0.012,
-    symbol: '$',
-    vatRate: 0.07,
-    regFee: 0.03,
-    dialCode: '+1',
-    cities: ['New York, NY'],
-  };
-
-  useEffect(() => {
-    setLeadForm((prev) => ({ ...prev, countryCode: region.dialCode || '+1' }));
-  }, [selectedRegion, region.dialCode]);
+  const region: RegionConfig = REGION_REGISTRY[selectedRegion] ?? REGION_REGISTRY.US;
 
   useEffect(() => {
     let isCancelled = false;
+    const controller = new AbortController();
 
     async function loadItem() {
       if (!id || !tableParam) {
@@ -211,7 +248,7 @@ function ItemDetailContent() {
       }
 
       if (!supabase) {
-        setErrorMsg('Apex Vault catalog configuration is unavailable.');
+        setErrorMsg('Apex Vault catalog configuration is unavailable. Check the Supabase public URL and anonymous key.');
         setLoading(false);
         return;
       }
@@ -223,62 +260,66 @@ function ItemDetailContent() {
       setActiveLabel('');
       setSelectedColorHex('');
 
-      const { data, error } = await supabase
-        .from(tableParam)
-        .select('*')
-        .eq('id', id)
-        .maybeSingle();
+      try {
+        const { data, error } = await supabase
+          .from(tableParam)
+          .select('*')
+          .eq('id', id)
+          .abortSignal(controller.signal)
+          .maybeSingle();
+        if (error) throw error;
+        if (isCancelled) return;
+        if (!data) {
+          setErrorMsg('Specification not found in Apex Vault Registry.');
+          return;
+        }
 
-      if (isCancelled) return;
-
-      if (data && !error) {
-        const found = {
+        const found: ProductItem = {
           ...data,
           table: tableParam,
-          colors: parseColorOptions(data.colors, data.thumbnail_url || ''),
+          thumbnail_url: typeof data.thumbnail_url === 'string' ? data.thumbnail_url.trim() : '',
+          gallery: parseImageList(data.gallery),
+          colors: parseColorOptions(data.colors),
         };
         setProduct(found);
-        
-        const initialImg = 
-          found.colors?.[0]?.image || 
-          found.thumbnail_url || 
-          (found.gallery && found.gallery.length > 0 ? found.gallery[0] : '') || 
+
+        const initialImg =
+          found.colors?.[0]?.image ||
+          found.thumbnail_url ||
+          found.gallery?.[0] ||
           '';
-          
         setActiveImage(initialImg);
         setActiveLabel(found.colors?.[0]?.name || 'Factory Finish');
         setSelectedColorHex(found.colors?.[0]?.hex || '');
 
         if (found.table === 'gadgets') {
-          const availRams = found.specs?.available_rams || [16, 32];
-          const availSsds = found.specs?.available_ssds || [512, 1000];
+          const availRams = getNumericOptions(found.specs, 'available_rams', [16, 32]);
+          const availSsds = getNumericOptions(found.specs, 'available_ssds', [512, 1000]);
           setSelectedRam(availRams[0] || 16);
           setSelectedSsd(availSsds[0] || 512);
         }
-      } else {
-        setErrorMsg('Specification not found in Apex Vault Registry.');
+      } catch (error) {
+        if (!isCancelled && !controller.signal.aborted) {
+          setErrorMsg(error instanceof Error ? error.message : 'The catalog item could not be loaded.');
+        }
+      } finally {
+        if (!isCancelled && !controller.signal.aborted) setLoading(false);
       }
-      setLoading(false);
     }
 
     loadItem();
     return () => {
       isCancelled = true;
+      controller.abort();
     };
-  }, [id, tableParam]);
+  }, [id, tableParam, deviceParam]);
 
   const availableRams: number[] = useMemo(() => {
-    if (product?.specs?.available_rams && Array.isArray(product.specs.available_rams)) {
-      return product.specs.available_rams;
-    }
-    return [16, 32, 64];
+    return getNumericOptions(product?.specs, 'available_rams', [16, 32, 64]);
   }, [product]);
 
   const availableSsds: number[] = useMemo(() => {
-    if (product?.specs?.available_ssds && Array.isArray(product.specs.available_ssds)) {
-      return product.specs.available_ssds;
-    }
-    return [512, 1000, 2000];
+    return getNumericOptions(product?.specs, 'available_ssds', [512, 1000, 2000]);
   }, [product]);
 
   const safeGallery = useMemo(() => {
@@ -299,7 +340,13 @@ function ItemDetailContent() {
     }
 
     return Array.from(new Set(list)).slice(0, 8);
-  }, [product?.id, product?.thumbnail_url, product?.gallery, product?.colors, selectedColorHex]);
+  }, [product, selectedColorHex]);
+
+  const isAutomotive = product?.table === 'cars' || product?.table === 'bikes';
+  const gadgetKind = product?.table === 'gadgets'
+    ? deviceParam ?? classifyGadget(product)
+    : null;
+  const isLaptop = gadgetKind === 'laptops';
 
   const handleColorSelect = (color: ColorOption) => {
     setSelectedColorHex(color.hex);
@@ -308,7 +355,6 @@ function ItemDetailContent() {
     setActiveImage(
       color.image?.trim()
       || matchingGallery?.[0]
-      || product?.thumbnail_url?.trim()
       || ''
     );
   };
@@ -340,8 +386,9 @@ function ItemDetailContent() {
       product.price ?? 
       0
     );
+    if (!Number.isFinite(baseInr) || baseInr < 0) baseInr = 0;
 
-    if (product.table === 'gadgets') {
+    if (product.table === 'gadgets' && isLaptop) {
       if (selectedRam === 32) baseInr += 30000;
       if (selectedRam === 64) baseInr += 70000;
       if (selectedSsd === 1000) baseInr += 20000;
@@ -349,7 +396,8 @@ function ItemDetailContent() {
     }
 
     const convertedBase = baseInr * region.rate;
-    const tax = convertedBase * (region.vatRate + region.regFee);
+    const taxRate = region.cityTaxRates?.[selectedCity] ?? region.vatRate + region.regFee;
+    const tax = convertedBase * taxRate;
     const total = convertedBase + tax;
     const emiMonthly = calculateMonthlyEMI(total);
 
@@ -359,7 +407,7 @@ function ItemDetailContent() {
       total,
       emiMonthly,
     };
-  }, [product, region, selectedRam, selectedSsd]);
+  }, [product, region, selectedCity, selectedRam, selectedSsd, isLaptop]);
 
   const stockNotice = useMemo(() => {
     if (!product) return '';
@@ -379,15 +427,23 @@ function ItemDetailContent() {
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!leadForm.name || !leadForm.phone || !product || !supabase) return;
+    setLeadError('');
+    if (!leadForm.name.trim() || !leadForm.phone.trim() || !product) {
+      setLeadError('Enter your name and contact number to submit this request.');
+      return;
+    }
+    if (!supabase) {
+      setLeadError('Lead capture is unavailable because Supabase is not configured.');
+      return;
+    }
     setLeadSubmitting(true);
 
     const fullPhone = `${leadForm.countryCode} ${leadForm.phone}`;
 
     try {
-      await supabase.from('leads').insert([
+      const { error } = await supabase.from('leads').insert([
         {
-          name: leadForm.name,
+          name: leadForm.name.trim(),
           phone: fullPhone,
           city: selectedCity,
           model: `${product?.brand ?? 'Luxury'} ${product?.model_name ?? 'Model'}`,
@@ -398,25 +454,13 @@ function ItemDetailContent() {
           security_package: activeWorkflow === 'security' ? selectedSecurityPkg : null,
         },
       ]);
+      if (error) throw error;
       setLeadSubmitted(true);
-    } catch {
-      setLeadSubmitted(true);
+    } catch (error) {
+      setLeadError(error instanceof Error ? error.message : 'Your request could not be submitted. Please try again.');
     } finally {
       setLeadSubmitting(false);
     }
-  };
-
-  const isAutomotive = product?.table === 'cars' || product?.table === 'bikes';
-
-  const triggerWhatsAppConcierge = () => {
-    if (!product) return;
-    const url = getDealerWhatsAppUrl(
-      selectedCity, 
-      product?.brand ?? 'Luxury Model', 
-      product?.model_name ?? 'Vehicle', 
-      activeLabel ?? 'Factory Finish'
-    );
-    window.open(url, '_blank');
   };
 
   const openFullscreen = () => {
@@ -483,9 +527,15 @@ function ItemDetailContent() {
               value={selectedRegion}
               onChange={(e) => {
                 const newReg = e.target.value;
+                regionSelectionMade.current = true;
                 setSelectedRegion(newReg);
                 const nextRegObj = REGION_REGISTRY[newReg];
-                setSelectedCity(nextRegObj?.cities?.[0] || '');
+                setLeadForm((prev) => ({ ...prev, countryCode: nextRegObj?.dialCode || '+1' }));
+                setSelectedCity(
+                  newReg === 'IN' && nextRegObj?.cities.includes('Anantapur')
+                    ? 'Anantapur'
+                    : nextRegObj?.cities?.[0] || ''
+                );
               }}
               className="rounded-md border border-white/15 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 outline-none focus:border-amber-400"
             >
@@ -498,7 +548,10 @@ function ItemDetailContent() {
 
             <select
               value={selectedCity}
-              onChange={(e) => setSelectedCity(e.target.value)}
+              onChange={(e) => {
+                regionSelectionMade.current = true;
+                setSelectedCity(e.target.value);
+              }}
               className="rounded-md border border-white/15 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 outline-none focus:border-amber-400"
             >
               {(region.cities || []).map((city) => (
@@ -541,8 +594,15 @@ function ItemDetailContent() {
                   className="h-full w-full object-cover object-center transition-all duration-500 ease-out select-none"
                   draggable="false"
                   onError={(event) => {
-                    if (product.thumbnail_url && event.currentTarget.src !== product.thumbnail_url) {
-                      event.currentTarget.src = product.thumbnail_url;
+                    const image = event.currentTarget;
+                    const fallback = product.thumbnail_url;
+                    const selectedColor = product.colors?.find((color) => color.hex === selectedColorHex);
+                    const isColorAsset = selectedColor?.image === activeImage || selectedColor?.gallery?.includes(activeImage);
+                    if (!isColorAsset && !image.dataset.fallback && fallback && image.getAttribute('src') !== fallback) {
+                      image.dataset.fallback = 'true';
+                      image.src = fallback;
+                    } else {
+                      image.style.display = 'none';
                     }
                   }}
                 />
@@ -661,7 +721,7 @@ function ItemDetailContent() {
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-500">Torque</span>
                       <p className="mt-1 text-base font-bold text-white">
-                        {product.torque || product.specs?.torque || 'Not verified'}
+                        {product.torque || getSpecText(product.specs?.torque, 'Not verified')}
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
@@ -683,13 +743,13 @@ function ItemDetailContent() {
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-500">Transmission</span>
                       <p className="mt-1 text-base font-bold text-white">
-                        {product.transmission || product.specs?.transmission || 'Not verified'}
+                        {product.transmission || getSpecText(product.specs?.transmission, 'Not verified')}
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-500">Fuel Type</span>
                       <p className="mt-1 text-base font-bold text-white">
-                        {product.fuel_type || product.specs?.fuel_type || 'Not verified'}
+                        {product.fuel_type || getSpecText(product.specs?.fuel_type, 'Not verified')}
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
@@ -705,15 +765,34 @@ function ItemDetailContent() {
                       </p>
                     </div>
                   </>
-                ) : (
+                ) : gadgetKind === 'phones' ? (
+                  <>
+                    <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500">Chipset</span>
+                      <p className="mt-1 text-base font-bold text-white">{getSpecText(product.specs?.processor, 'Not specified')}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500">Display</span>
+                      <p className="mt-1 text-base font-bold text-white">{getSpecText(product.specs?.display, 'Not specified')}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500">Camera</span>
+                      <p className="mt-1 text-base font-bold text-white">{getSpecText(product.specs?.camera, 'Not specified')}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500">Battery</span>
+                      <p className="mt-1 text-base font-bold text-white">{getSpecText(product.specs?.battery, 'Not specified')}</p>
+                    </div>
+                  </>
+                ) : isLaptop ? (
                   <>
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-500">Architecture</span>
-                      <p className="mt-1 text-base font-bold text-white">{product.specs?.processor || product.category || 'Apple M-Series Silicon'}</p>
+                      <p className="mt-1 text-base font-bold text-white">{getSpecText(product.specs?.processor, product.category || 'Not specified')}</p>
                     </div>
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-500">Display Engine</span>
-                      <p className="mt-1 text-base font-bold text-white">{product.specs?.display || 'Liquid Retina XDR'}</p>
+                      <p className="mt-1 text-base font-bold text-white">{getSpecText(product.specs?.display, 'Not specified')}</p>
                     </div>
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-500">Selected RAM</span>
@@ -722,6 +801,17 @@ function ItemDetailContent() {
                     <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-500">Storage</span>
                       <p className="mt-1 text-base font-bold text-white">{selectedSsd >= 1000 ? `${selectedSsd / 1000} TB` : `${selectedSsd} GB`}</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500">Category</span>
+                      <p className="mt-1 text-base font-bold text-white">{product.category || 'Not specified'}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/5 bg-black/40 p-3.5">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500">Manufacturer</span>
+                      <p className="mt-1 text-base font-bold text-white">{product.brand}</p>
                     </div>
                   </>
                 )}
@@ -774,7 +864,7 @@ function ItemDetailContent() {
                   </div>
                 </div>
 
-                {product.table === 'gadgets' && (
+                {isLaptop && (
                   <div className="mt-6 space-y-4 pt-2">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Memory</span>
@@ -876,29 +966,49 @@ function ItemDetailContent() {
                     </>
                   ) : (
                     <>
-                      <a
-                        href={product.amazon_affiliate_url || `https://amazon.in?tag=${AFFILIATE_CONFIG.amazonTag}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const url = isValidPartnerUrl(product.amazon_affiliate_url) ? product.amazon_affiliate_url : '';
+                          if (url) {
+                            window.open(url, '_blank', 'noopener,noreferrer');
+                            setPartnerNotice('');
+                          } else {
+                            setPartnerNotice('Partner allocation link pending account activation.');
+                          }
+                        }}
                         className="flex w-full items-center justify-center rounded-xl bg-amber-400 py-3.5 text-xs font-bold uppercase tracking-wider text-black shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 active:scale-[0.98]"
                       >
                         Buy on Amazon (Official Store Deal) &rarr;
-                      </a>
+                      </button>
 
-                      <a
-                        href={product.flipkart_affiliate_url || `https://flipkart.com?affid=${AFFILIATE_CONFIG.flipkartTrackingId}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const url = isValidPartnerUrl(product.flipkart_affiliate_url) ? product.flipkart_affiliate_url : '';
+                          if (url) {
+                            window.open(url, '_blank', 'noopener,noreferrer');
+                            setPartnerNotice('');
+                          } else {
+                            setPartnerNotice('Partner allocation link pending account activation.');
+                          }
+                        }}
                         className="flex w-full items-center justify-center rounded-xl border border-white/20 bg-neutral-900 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-neutral-800 active:scale-[0.98]"
                       >
                         Buy on Flipkart (Card Deals) &rarr;
-                      </a>
+                      </button>
                     </>
                   )}
                 </div>
 
+                {partnerNotice && (
+                  <p role="status" className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-center text-[10px] text-amber-300">
+                    {partnerNotice}
+                  </p>
+                )}
+
                 <p className="mt-4 text-center text-[9px] text-neutral-500 select-none">
-                  Connected Dealership: Authorized {product.brand} Hub ({selectedCity})
+                  Regional partner availability in {selectedCity} is pending activation.
                 </p>
               </div>
             </div>
@@ -987,18 +1097,18 @@ function ItemDetailContent() {
                   {activeWorkflow === 'security' && 'Security System Allocation Requested'}
                 </h4>
                 <p className="text-xs text-neutral-400">
-                  {activeWorkflow === 'booking' && `The Authorized ${product?.brand} Hub in ${selectedCity} is preparing doorstep logistics for your selected finish: ${activeLabel}.`}
-                  {activeWorkflow === 'test-drive' && `Your VIP Test Drive request for ${product?.brand} ${product?.model_name} has been routed to the Authorized ${selectedCity} hub.`}
-                  {activeWorkflow === 'insurance' && `Premium coverage evaluation is underway. Expect luxury insurer callback shortly.`}
-                  {activeWorkflow === 'security' && `Authorized security engineers will contact you regarding tracker and immobilizer integration in ${selectedCity}.`}
+                  Your {activeWorkflow === 'booking' ? 'showroom booking' : activeWorkflow === 'test-drive' ? 'test drive' : activeWorkflow === 'insurance' ? 'insurance quote' : 'security package'} request has been recorded for {selectedCity}. Regional partner coordination is pending account activation.
                 </p>
 
                 <button
-                  onClick={triggerWhatsAppConcierge}
+                  onClick={() => setPartnerNotice('Dealership contact is pending partner activation. Your inquiry has been securely recorded.')}
                   className="w-full rounded-xl bg-emerald-500 py-3 text-xs font-bold uppercase tracking-wider text-black shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.98]"
                 >
                   Connect via Dealership WhatsApp &rarr;
                 </button>
+                {partnerNotice && (
+                  <p role="status" className="text-center text-[10px] text-amber-300">{partnerNotice}</p>
+                )}
 
                 <button
                   onClick={() => setShowModal(false)}
@@ -1020,6 +1130,12 @@ function ItemDetailContent() {
                     className="mt-1 w-full rounded-lg border border-white/10 bg-black px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400"
                   />
                 </div>
+
+                {leadError && (
+                  <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/5 p-2 text-xs text-red-300">
+                    {leadError}
+                  </p>
+                )}
 
                 <div>
                   <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Contact Number</label>
@@ -1083,7 +1199,7 @@ function ItemDetailContent() {
                   <p>Authorized Delivery: <span className="text-white font-medium">{selectedCity} Hub</span></p>
                   {activeWorkflow === 'booking' && (
                     <p className="text-amber-500 font-semibold border-t border-white/5 pt-1 mt-1 text-[10px] tracking-wider uppercase">
-                      ⚠️ Doorstep Delivery Booking Fee: 2% Ex-Showroom (Secure escrow checkout in Hub)
+                      Any booking fees will be confirmed by an authorized partner before proceeding.
                     </p>
                   )}
                 </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { COUNTRIES, COUNTRY_INDEX, Country, Metro, CATEGORIES, TABLES, CategoryKey, Table, isCategoryKey } from './regions';
+import { COUNTRIES, COUNTRY_INDEX, Metro, CATEGORIES, TABLES, CategoryKey, Table, isCategoryKey } from './regions';
 
 export { CATEGORIES, TABLES, isCategoryKey, COUNTRIES };
 export type { CategoryKey, Table };
@@ -11,16 +11,24 @@ export function useRegion() {
   const [metroId, setMetroId] = useState<string>('us-nyc');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedCountry = localStorage.getItem('apex_selected_country');
-      const savedMetro = localStorage.getItem('apex_selected_metro');
-      if (savedCountry && COUNTRY_INDEX[savedCountry]) {
-        setCountryId(savedCountry);
+    const timer = window.setTimeout(() => {
+      try {
+        const savedCountry = localStorage.getItem('apex_selected_country');
+        const savedMetro = localStorage.getItem('apex_selected_metro');
+        if (savedCountry && COUNTRY_INDEX[savedCountry]) {
+          setCountryId(savedCountry);
+          const country = COUNTRY_INDEX[savedCountry];
+          setMetroId(
+            savedMetro && country.metros.some((metro) => metro.id === savedMetro)
+              ? savedMetro
+              : country.metros[0]?.id || ''
+          );
+        }
+      } catch {
+        // Storage is optional; the default region remains usable.
       }
-      if (savedMetro) {
-        setMetroId(savedMetro);
-      }
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const selectCountry = (cId: string) => {
@@ -30,16 +38,25 @@ export function useRegion() {
       const defaultMetro = found.metros[0]?.id || '';
       setMetroId(defaultMetro);
       if (typeof window !== 'undefined') {
-        localStorage.setItem('apex_selected_country', cId);
-        localStorage.setItem('apex_selected_metro', defaultMetro);
+        try {
+          localStorage.setItem('apex_selected_country', cId);
+          localStorage.setItem('apex_selected_metro', defaultMetro);
+        } catch {
+          // The current selection still applies for this session.
+        }
       }
     }
   };
 
   const selectMetro = (mId: string) => {
+    if (!country.metros.some((availableMetro) => availableMetro.id === mId)) return;
     setMetroId(mId);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('apex_selected_metro', mId);
+      try {
+        localStorage.setItem('apex_selected_metro', mId);
+      } catch {
+        // The current selection still applies for this session.
+      }
     }
   };
 

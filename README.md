@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Catalog configuration
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the local environment to enable catalog search, item details, leads, and the spare-parts studio. The public anonymous key must be restricted with appropriate Supabase Row Level Security policies.
+
+The catalog reads vehicle records from `cars` and `bikes`, and phone/laptop records from `gadgets`. Gadget records need a `category`, `product_type`, `device_type`, model name, or specs value that identifies the device type. Spare-parts assembly reads `spare_parts`; each record needs an `id`, `name`, and `vehicle` or `vehicle_system` (`car` or `bike`). `vehicle_id`, `category`, fitment, and partner URL fields are optional. Partner purchase actions remain available but report pending activation when a valid HTTPS URL is not configured.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

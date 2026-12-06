@@ -6,7 +6,7 @@ export const FINANCE_CONFIG = {
 
 // EMI Calculator Function
 export function calculateMonthlyEMI(totalPrice: number): number {
-  if (!totalPrice || totalPrice <= 0) return 0;
+  if (!Number.isFinite(totalPrice) || totalPrice <= 0) return 0;
   const principal = totalPrice * (1 - FINANCE_CONFIG.defaultDownPaymentPercent);
   const monthlyRate = FINANCE_CONFIG.annualInterestRate / 12;
   const months = FINANCE_CONFIG.defaultTenureYears * 12;

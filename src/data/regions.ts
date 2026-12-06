@@ -7,6 +7,7 @@ export interface RegionConfig {
   regFee: number;
   dialCode: string;
   cities: string[];
+  cityTaxRates?: Record<string, number>;
 }
 
 export const REGION_REGISTRY: Record<string, RegionConfig> = {
@@ -18,6 +19,11 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     vatRate: 0.28,
     regFee: 0.12,
     dialCode: '+91',
+    cityTaxRates: {
+      Hyderabad: 0.40, Visakhapatnam: 0.40, Vijayawada: 0.40,
+      Anantapur: 0.40, Bangalore: 0.41, Mumbai: 0.42, 'Delhi NCR': 0.39,
+      Chennai: 0.40, Kolkata: 0.40, Ahmedabad: 0.39, Pune: 0.41,
+    },
     cities: [
       // Telangana & Andhra Pradesh
       'Hyderabad', 'Visakhapatnam', 'Vijayawada', 'Warangal', 'Guntur', 'Tirupati', 'Kakinada', 'Rajahmundry', 'Nellore', 'Kurnool', 'Anantapur',
@@ -53,6 +59,12 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     vatRate: 0.07,
     regFee: 0.03,
     dialCode: '+1',
+    cityTaxRates: {
+      'New York, NY': 0.12, 'Los Angeles, CA': 0.125, 'Miami, FL': 0.10,
+      'Dallas, TX': 0.1125, 'San Francisco, CA': 0.116, 'Chicago, IL': 0.1325,
+      'Las Vegas, NV': 0.113, 'Houston, TX': 0.1125, 'Atlanta, GA': 0.11,
+      'Seattle, WA': 0.1325,
+    },
     cities: ['New York, NY', 'Los Angeles, CA', 'Miami, FL', 'Dallas, TX', 'San Francisco, CA', 'Chicago, IL', 'Las Vegas, NV', 'Houston, TX', 'Atlanta, GA', 'Seattle, WA'],
   },
   AE: {
@@ -131,7 +143,7 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     rate: 0.016,
     symbol: 'S$',
     vatRate: 0.09,
-    regFee: 1.10,
+    regFee: 0.10,
     dialCode: '+65',
     cities: ['Singapore Central', 'Marina Bay', 'Orchard', 'Sentosa'],
   },
@@ -193,6 +205,10 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     vatRate: 0.13,
     regFee: 0.05,
     dialCode: '+1',
+    cityTaxRates: {
+      Toronto: 0.13, Vancouver: 0.12, Montreal: 0.15,
+      Calgary: 0.05, Ottawa: 0.13, Edmonton: 0.05,
+    },
     cities: ['Toronto', 'Vancouver', 'Montreal', 'Calgary', 'Ottawa', 'Edmonton'],
   },
   AU: {
@@ -201,8 +217,12 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     rate: 0.018,
     symbol: 'A$',
     vatRate: 0.10,
-    regFee: 0.33,
+    regFee: 0.05,
     dialCode: '+61',
+    cityTaxRates: {
+      Sydney: 0.15, Melbourne: 0.14, Brisbane: 0.13,
+      Perth: 0.14, 'Gold Coast': 0.13, Adelaide: 0.14,
+    },
     cities: ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Gold Coast', 'Adelaide'],
   },
   JP: {
@@ -284,5 +304,35 @@ export const REGION_REGISTRY: Record<string, RegionConfig> = {
     regFee: 0.05,
     dialCode: '+46',
     cities: ['Stockholm', 'Gothenburg', 'Malmo'],
+  },
+  BR: {
+    name: 'Brazil',
+    currency: 'BRL',
+    rate: 0.068,
+    symbol: 'R$ ',
+    vatRate: 0.18,
+    regFee: 0.12,
+    dialCode: '+55',
+    cities: ['São Paulo', 'Rio de Janeiro', 'Brasília', 'Belo Horizonte', 'Curitiba', 'Porto Alegre', 'Salvador', 'Recife'],
+  },
+  ID: {
+    name: 'Indonesia',
+    currency: 'IDR',
+    rate: 184.8,
+    symbol: 'Rp ',
+    vatRate: 0.11,
+    regFee: 0.10,
+    dialCode: '+62',
+    cities: ['Jakarta', 'Surabaya', 'Bandung', 'Medan', 'Semarang', 'Makassar', 'Denpasar'],
+  },
+  KR: {
+    name: 'South Korea',
+    currency: 'KRW',
+    rate: 15.7,
+    symbol: '₩',
+    vatRate: 0.10,
+    regFee: 0.07,
+    dialCode: '+82',
+    cities: ['Seoul', 'Busan', 'Incheon', 'Daegu', 'Daejeon', 'Gwangju', 'Jeju City'],
   },
 };

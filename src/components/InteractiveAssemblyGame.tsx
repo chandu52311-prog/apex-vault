@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
-import Link from 'next/link';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import { Check, ChevronRight, ExternalLink, Gauge, LockKeyhole, Package, Search, ShoppingBag, Sparkles, Wrench, Zap } from 'lucide-react';
+import { supabase, supabaseConfigError } from '@/lib/supabase';
 
-type PartCategory = 'Aero' | 'Brakes' | 'Exhaust' | 'Wheels';
+type PartCategory = 'Aero' | 'Brakes' | 'Exhaust' | 'Wheels' | 'Other';
 type Retailer = 'Amazon' | 'Flipkart' | 'CJ';
 type VehicleSystem = 'Car' | 'Bike';
 
@@ -12,115 +13,16 @@ type AssemblyPart = {
   id: string;
   name: string;
   vehicle: VehicleSystem;
+  vehicleId?: string;
   category: PartCategory;
   description: string;
   fitment: string;
-  priceLabel: string;
   position: { x: number; y: number };
   searchQuery: string;
   affiliateLinks: Partial<Record<Retailer, string>>;
 };
 
-const PARTS: AssemblyPart[] = [
-  {
-    id: 'aero-wing',
-    name: 'Carbon-fiber aero wing',
-    vehicle: 'Car',
-    category: 'Aero',
-    description: 'Track-focused high-downforce rear wing',
-    fitment: 'Rear deck · Mount point A',
-    priceLabel: 'Explore options',
-    position: { x: 77, y: 25 },
-    searchQuery: 'Porsche 911 GT3 carbon fiber rear wing',
-    affiliateLinks: {},
-  },
-  {
-    id: 'brake-rotors',
-    name: 'Carbon-ceramic brake rotors',
-    vehicle: 'Car',
-    category: 'Brakes',
-    description: 'Cross-drilled performance rotor set',
-    fitment: 'Front axle · Mount point B',
-    priceLabel: 'Explore options',
-    position: { x: 24, y: 69 },
-    searchQuery: 'Porsche 911 GT3 front brake rotor',
-    affiliateLinks: {},
-  },
-  {
-    id: 'titanium-exhaust',
-    name: 'Titanium sport exhaust',
-    vehicle: 'Car',
-    category: 'Exhaust',
-    description: 'Lightweight valved exhaust assembly',
-    fitment: 'Rear underbody · Mount point C',
-    priceLabel: 'Explore options',
-    position: { x: 77, y: 69 },
-    searchQuery: 'Porsche 911 GT3 titanium exhaust system',
-    affiliateLinks: {},
-  },
-  {
-    id: 'forged-wheels',
-    name: 'Forged magnesium wheels',
-    vehicle: 'Car',
-    category: 'Wheels',
-    description: 'Lightweight center-lock wheel set',
-    fitment: 'Four corners · Mount point D',
-    priceLabel: 'Explore options',
-    position: { x: 24, y: 25 },
-    searchQuery: 'Porsche 911 20 inch forged wheel',
-    affiliateLinks: {},
-  },
-  {
-    id: 'bike-brake-set',
-    name: 'Superbike brake set',
-    vehicle: 'Bike',
-    category: 'Brakes',
-    description: 'Track-spec radial brake component set',
-    fitment: 'Motorcycle front axle · Mount point A',
-    priceLabel: 'Explore options',
-    position: { x: 24, y: 69 },
-    searchQuery: 'superbike genuine radial brake set',
-    affiliateLinks: {},
-  },
-  {
-    id: 'bike-chain',
-    name: 'O-ring drive chain',
-    vehicle: 'Bike',
-    category: 'Aero',
-    description: 'Sealed motorcycle final-drive chain',
-    fitment: 'Rear sprocket · Mount point B',
-    priceLabel: 'Explore options',
-    position: { x: 77, y: 69 },
-    searchQuery: 'genuine superbike O-ring drive chain',
-    affiliateLinks: {},
-  },
-  {
-    id: 'bike-exhaust',
-    name: 'Performance exhaust',
-    vehicle: 'Bike',
-    category: 'Exhaust',
-    description: 'Model-specific motorcycle exhaust assembly',
-    fitment: 'Underframe · Mount point C',
-    priceLabel: 'Explore options',
-    position: { x: 77, y: 25 },
-    searchQuery: 'genuine superbike performance exhaust',
-    affiliateLinks: {},
-  },
-  {
-    id: 'bike-wheels',
-    name: 'Forged motorcycle wheels',
-    vehicle: 'Bike',
-    category: 'Wheels',
-    description: 'Forged wheel set for superbike applications',
-    fitment: 'Front and rear axles · Mount point D',
-    priceLabel: 'Explore options',
-    position: { x: 24, y: 25 },
-    searchQuery: 'genuine superbike forged wheels',
-    affiliateLinks: {},
-  },
-];
-
-const CATEGORIES = ['All', 'Aero', 'Brakes', 'Exhaust', 'Wheels'] as const;
+const CATEGORIES = ['All', 'Aero', 'Brakes', 'Exhaust', 'Wheels', 'Other'] as const;
 type CategoryFilter = (typeof CATEGORIES)[number];
 
 const CATEGORY_STYLE: Record<PartCategory, string> = {
@@ -128,21 +30,62 @@ const CATEGORY_STYLE: Record<PartCategory, string> = {
   Brakes: 'text-orange-300 border-orange-400/25 bg-orange-400/5',
   Exhaust: 'text-sky-300 border-sky-400/25 bg-sky-400/5',
   Wheels: 'text-violet-300 border-violet-400/25 bg-violet-400/5',
+  Other: 'text-neutral-300 border-neutral-400/25 bg-neutral-400/5',
 };
 
-function getAffiliateUrl(part: AssemblyPart, retailer: Retailer): string {
-  const configured = part.affiliateLinks[retailer];
-  if (configured) return configured;
+const PART_POSITIONS = [
+  { x: 77, y: 25 },
+  { x: 24, y: 69 },
+  { x: 77, y: 69 },
+  { x: 24, y: 25 },
+];
 
-  const query = encodeURIComponent(part.searchQuery);
-  switch (retailer) {
-    case 'Amazon':
-      return `https://www.amazon.in/s?k=${query}`;
-    case 'Flipkart':
-      return `https://www.flipkart.com/search?q=${query}`;
-    case 'CJ':
-      return `https://www.cj.com`;
+function isHttpUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
   }
+}
+
+function parseParts(rows: Record<string, unknown>[]): AssemblyPart[] {
+  return rows.flatMap((row, index) => {
+    const name = typeof row.name === 'string' ? row.name.trim() : '';
+    const rawVehicle = String(row.vehicle_system ?? row.vehicle ?? '').toLowerCase();
+    const vehicle: VehicleSystem | null = rawVehicle.includes('bike') || rawVehicle.includes('motorcycle')
+      ? 'Bike'
+      : rawVehicle.includes('car')
+        ? 'Car'
+        : null;
+    if (!name || !vehicle || row.id === null || row.id === undefined) return [];
+
+    const rawCategory = String(row.category ?? '').toLowerCase();
+    const category: PartCategory =
+      rawCategory === 'aero' || rawCategory === 'brakes' || rawCategory === 'exhaust' || rawCategory === 'wheels'
+        ? `${rawCategory[0].toUpperCase()}${rawCategory.slice(1)}` as PartCategory
+        : 'Other';
+    const affiliates = row.affiliate_links && typeof row.affiliate_links === 'object'
+      ? row.affiliate_links as Record<string, unknown>
+      : {};
+
+    return [{
+      id: String(row.id),
+      name,
+      vehicle,
+      vehicleId: typeof row.vehicle_id === 'string' ? row.vehicle_id : undefined,
+      category,
+      description: typeof row.description === 'string' ? row.description : '',
+      fitment: typeof row.fitment === 'string' ? row.fitment : '',
+      position: PART_POSITIONS[index % PART_POSITIONS.length],
+      searchQuery: [name, row.brand, row.model_name, row.description, row.fitment].filter(Boolean).join(' '),
+      affiliateLinks: {
+        Amazon: isHttpUrl(row.amazon_affiliate_url) ? row.amazon_affiliate_url : isHttpUrl(affiliates.Amazon) ? affiliates.Amazon : undefined,
+        Flipkart: isHttpUrl(row.flipkart_affiliate_url) ? row.flipkart_affiliate_url : isHttpUrl(affiliates.Flipkart) ? affiliates.Flipkart : undefined,
+        CJ: isHttpUrl(row.cj_affiliate_url) ? row.cj_affiliate_url : isHttpUrl(affiliates.CJ) ? affiliates.CJ : undefined,
+      },
+    }];
+  });
 }
 
 function BlueprintCar() {
@@ -191,20 +134,66 @@ function BlueprintCar() {
 }
 
 export default function InteractiveAssemblyGame() {
+  const params = useParams<{ id: string }>();
+  const vehicleId = params?.id ?? '';
+  const [parts, setParts] = useState<AssemblyPart[]>([]);
+  const [partsLoading, setPartsLoading] = useState(true);
+  const [partsError, setPartsError] = useState('');
   const [installed, setInstalled] = useState<string[]>([]);
   const [vehicle, setVehicle] = useState<VehicleSystem>('Car');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('All');
-  const [activePart, setActivePart] = useState<string | null>(null);
   const [showGateway, setShowGateway] = useState<string | null>(null);
-  const [fitmentError, setFitmentError] = useState(false);
+  const [partnerNotice, setPartnerNotice] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadParts() {
+      setPartsLoading(true);
+      setPartsError('');
+      setParts([]);
+      if (!supabase) {
+        setPartsError(supabaseConfigError);
+        setPartsLoading(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('spare_parts')
+          .select('*')
+          .abortSignal(controller.signal);
+        if (error) throw error;
+        if (!cancelled) {
+          const parsed = parseParts((data ?? []) as Record<string, unknown>[]);
+          setParts(parsed.filter((part) => !part.vehicleId || part.vehicleId === vehicleId));
+        }
+      } catch (error) {
+        if (!cancelled && !controller.signal.aborted) {
+          setPartsError(error instanceof Error ? error.message : 'Spare parts could not be loaded.');
+        }
+      } finally {
+        if (!cancelled && !controller.signal.aborted) setPartsLoading(false);
+      }
+    }
+
+    loadParts();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [vehicleId]);
 
   const vehicleParts = useMemo(
-    () => PARTS.filter((part) => part.vehicle === vehicle),
-    [vehicle]
+    () => parts.filter((part) => part.vehicle === vehicle),
+    [parts, vehicle]
   );
-  const complete = vehicleParts.every((part) => installed.includes(part.id));
-  const progress = Math.round((vehicleParts.filter((part) => installed.includes(part.id)).length / vehicleParts.length) * 100);
+  const complete = vehicleParts.length > 0 && vehicleParts.every((part) => installed.includes(part.id));
+  const progress = vehicleParts.length
+    ? Math.round((vehicleParts.filter((part) => installed.includes(part.id)).length / vehicleParts.length) * 100)
+    : 0;
 
   const filteredParts = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -212,37 +201,24 @@ export default function InteractiveAssemblyGame() {
       const matchesCategory = category === 'All' || part.category === category;
       const matchesQuery =
         !normalized ||
-        `${part.name} ${part.category} ${part.description}`.toLowerCase().includes(normalized);
+        `${part.name} ${part.category} ${part.description} ${part.fitment} ${part.searchQuery}`.toLowerCase().includes(normalized);
       return matchesCategory && matchesQuery;
     });
   }, [category, query, vehicleParts]);
 
   const installPart = useCallback((partId: string) => {
-    if (installed.includes(partId)) return;
-    setInstalled((prev) => {
-      const next = [...prev, partId];
-      if (next.length === PARTS.length) {
-        // Complete state trigger
-      }
-      return next;
-    });
-    setFitmentError(false);
-    setActivePart(partId);
-  }, [installed]);
+    setInstalled((prev) => prev.includes(partId) ? prev : [...prev, partId]);
+  }, []);
 
   const resetAssembly = useCallback(() => {
     setInstalled([]);
-    setActivePart(null);
     setShowGateway(null);
-    setFitmentError(false);
   }, []);
 
   const selectVehicle = useCallback((nextVehicle: VehicleSystem) => {
     setVehicle(nextVehicle);
     setInstalled([]);
-    setActivePart(null);
     setShowGateway(null);
-    setFitmentError(false);
   }, []);
 
   return (
@@ -303,7 +279,7 @@ export default function InteractiveAssemblyGame() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-[10px] uppercase tracking-[.22em] text-neutral-500">01 / Chassis Blueprint</div>
-              <div className="mt-0.5 text-xs font-bold text-neutral-200">Porsche 911 GT3 RS Platform</div>
+              <div className="mt-0.5 text-xs font-bold capitalize text-neutral-200">{vehicleId.replace(/[-_]+/g, ' ') || 'Vehicle'} Platform</div>
             </div>
             <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300">
               <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
@@ -344,7 +320,7 @@ export default function InteractiveAssemblyGame() {
           <div className="mx-auto mt-5 max-w-[650px]">
             <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-widest text-neutral-500">
               <span>Installation Progress</span>
-              <span className="font-mono text-amber-400 font-bold">{installed.length} / {PARTS.length} Locked</span>
+              <span className="font-mono text-amber-400 font-bold">{vehicleParts.filter((part) => installed.includes(part.id)).length} / {vehicleParts.length} Locked</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-neutral-900">
               <div
@@ -393,6 +369,19 @@ export default function InteractiveAssemblyGame() {
           </div>
 
           <div className="space-y-3 mt-4 max-h-[380px] overflow-y-auto pr-1">
+            {partsLoading ? (
+              <p className="rounded-xl border border-white/10 bg-neutral-900/60 p-5 text-center text-xs text-amber-400">
+                Loading verified spare parts...
+              </p>
+            ) : partsError ? (
+              <p role="alert" className="rounded-xl border border-red-500/20 bg-neutral-900/60 p-5 text-center text-xs text-neutral-400">
+                {partsError}
+              </p>
+            ) : filteredParts.length === 0 ? (
+              <p className="rounded-xl border border-white/10 bg-neutral-900/60 p-5 text-center text-xs text-neutral-500">
+                {vehicleParts.length ? 'No parts match this search and category.' : `No verified ${vehicle.toLowerCase()} spare parts are available for this vehicle.`}
+              </p>
+            ) : null}
             {filteredParts.map((part) => {
               const isInstalled = installed.includes(part.id);
               return (
@@ -420,7 +409,7 @@ export default function InteractiveAssemblyGame() {
                       <p className="text-[10px] text-neutral-400 mt-0.5">{part.description}</p>
                       <div className="mt-2 flex items-center gap-2">
                         <span className={`rounded border px-2 py-0.5 text-[9px] font-bold uppercase ${CATEGORY_STYLE[part.category]}`}>{part.category}</span>
-                        <span className="text-[9px] text-neutral-500">{part.fitment}</span>
+                        {part.fitment && <span className="text-[9px] text-neutral-500">{part.fitment}</span>}
                       </div>
                     </div>
                   </div>
@@ -440,7 +429,10 @@ export default function InteractiveAssemblyGame() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShowGateway(showGateway === part.id ? null : part.id)}
+                      onClick={() => {
+                        setShowGateway(showGateway === part.id ? null : part.id);
+                        setPartnerNotice('');
+                      }}
                       aria-label={`Buy ${part.name}`}
                       className="grid h-8 w-9 place-items-center rounded-lg border border-white/10 bg-neutral-900 text-neutral-300 hover:border-amber-400 hover:text-amber-400 transition"
                     >
@@ -453,20 +445,29 @@ export default function InteractiveAssemblyGame() {
                       <div className="text-[9px] font-bold uppercase tracking-widest text-amber-400">Official Purchase Gateway</div>
                       <div className="grid grid-cols-2 gap-2">
                         {(['Amazon', 'Flipkart'] as Retailer[]).map((retailer) => {
-                          const href = getAffiliateUrl(part, retailer);
+                          const href = part.affiliateLinks[retailer];
                           return (
-                            <a
+                            <button
                               key={retailer}
-                              href={href}
-                              target="_blank"
-                              rel="sponsored noopener noreferrer"
+                              type="button"
+                              onClick={() => {
+                                if (href && isHttpUrl(href)) {
+                                  window.open(href, '_blank', 'noopener,noreferrer');
+                                  setPartnerNotice('');
+                                } else {
+                                  setPartnerNotice('Partner allocation link pending account activation.');
+                                }
+                              }}
                               className="flex items-center justify-between rounded-md border border-white/10 bg-neutral-900 px-2.5 py-2 text-[10px] font-bold uppercase text-neutral-200 hover:border-amber-400 hover:text-amber-400 transition"
                             >
                               {retailer} <ExternalLink size={11} />
-                            </a>
+                            </button>
                           );
                         })}
                       </div>
+                      {partnerNotice && (
+                        <p role="status" className="text-[10px] text-amber-300">{partnerNotice}</p>
+                      )}
                     </div>
                   )}
                 </article>
@@ -487,7 +488,7 @@ export default function InteractiveAssemblyGame() {
               Engine Ignition Successful — Ready for Track!
             </h3>
             <p className="mt-1 text-xs text-neutral-300">
-              All genuine OEM carbon &amp; titanium components locked securely into the chassis registry.
+              All components in this build have been installed.
             </p>
             <button
               type="button"
