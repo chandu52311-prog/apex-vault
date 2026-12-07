@@ -4,6 +4,8 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { Check, ChevronRight, ExternalLink, Gauge, LockKeyhole, Package, Search, ShoppingBag, Sparkles, Wrench, Zap } from 'lucide-react';
 import { supabase, supabaseConfigError } from '@/lib/supabase';
+import { isSanityConfigured } from '@/sanity/lib/client';
+import { getSanitySpareParts } from '@/sanity/lib/catalog';
 
 type PartCategory = 'Aero' | 'Brakes' | 'Exhaust' | 'Wheels' | 'Other';
 type Retailer = 'Amazon' | 'Flipkart' | 'CJ';
@@ -154,20 +156,25 @@ export default function InteractiveAssemblyGame() {
       setPartsLoading(true);
       setPartsError('');
       setParts([]);
-      if (!supabase) {
+      if (!isSanityConfigured && !supabase) {
         setPartsError(supabaseConfigError);
         setPartsLoading(false);
         return;
       }
 
       try {
-        const { data, error } = await supabase
-          .from('spare_parts')
-          .select('*')
-          .abortSignal(controller.signal);
-        if (error) throw error;
+        const data = isSanityConfigured
+          ? await getSanitySpareParts()
+          : await (async () => {
+              const { data: rows, error } = await supabase!
+                .from('spare_parts')
+                .select('*')
+                .abortSignal(controller.signal);
+              if (error) throw error;
+              return (rows ?? []) as Record<string, unknown>[];
+            })();
         if (!cancelled) {
-          const parsed = parseParts((data ?? []) as Record<string, unknown>[]);
+          const parsed = parseParts(data);
           setParts(parsed.filter((part) => !part.vehicleId || part.vehicleId === vehicleId));
         }
       } catch (error) {

@@ -13,10 +13,14 @@ import {
   type CategoryKey,
   type Table,
 } from '@/lib/locations';
+import { getSanityCatalog, getSanitySpareParts } from '@/sanity/lib/catalog';
+import { isSanityConfigured } from '@/sanity/lib/client';
+
+type SearchTable = Table | 'sparePart';
 
 interface Hit {
   id: string;
-  table: Table;
+  table: SearchTable;
   brand: string;
   name: string;
   thumb: string | null;
@@ -27,6 +31,54 @@ const cleanTerm = (s: string) => s.replace(/[,()%*\\"']/g, ' ').replace(/\s+/g, 
 const hitHref = (h: Hit) => `/item/${encodeURIComponent(h.id)}?t=${h.table}${h.device ? `&device=${h.device}` : ''}`;
 const searchableText = (value: unknown) =>
   JSON.stringify(value ?? '').toLowerCase().replace(/[_-]+/g, ' ');
+const normalizeSearchText = (value: string) =>
+  value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/([a-z])(\d)/g, '$1 $2')
+    .replace(/(\d)([a-z])/g, '$1 $2')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+function isWithinOneEdit(left: string, right: string): boolean {
+  if (Math.abs(left.length - right.length) > 1) return false;
+  let leftIndex = 0;
+  let rightIndex = 0;
+  let edits = 0;
+  while (leftIndex < left.length && rightIndex < right.length) {
+    if (left[leftIndex] === right[rightIndex]) {
+      leftIndex += 1;
+      rightIndex += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (left.length > right.length) leftIndex += 1;
+    else if (right.length > left.length) rightIndex += 1;
+    else {
+      leftIndex += 1;
+      rightIndex += 1;
+    }
+  }
+  return edits + Number(leftIndex < left.length || rightIndex < right.length) <= 1;
+}
+
+function matchesSearch(row: Record<string, unknown>, term: string): boolean {
+  const queryTokens = normalizeSearchText(term).split(' ').filter(Boolean);
+  const text = normalizeSearchText(searchableText(row));
+  const textTokens = text.split(' ');
+  const compactQuery = queryTokens.join('');
+  const compactText = text.replace(/\s+/g, '');
+  if (compactQuery && compactText.includes(compactQuery)) return true;
+  return queryTokens.every((queryToken) =>
+    textTokens.some((token) =>
+      token.includes(queryToken) ||
+      (queryToken.length >= 4 && token.length >= 4 && isWithinOneEdit(queryToken, token)),
+    ),
+  );
+}
+
 const PAGE_SIZE = 500;
 
 export function SearchBox({
@@ -47,7 +99,7 @@ export function SearchBox({
   const [searchError, setSearchError] = useState('');
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const catalogCache = useRef<Partial<Record<Table, Record<string, unknown>[]>>>({});
+  const catalogCache = useRef<Partial<Record<SearchTable, Record<string, unknown>[]>>>({});
 
   useEffect(() => {
     const term = cleanTerm(q);
@@ -60,7 +112,7 @@ export function SearchBox({
         setSearchError('');
         return;
       }
-      if (!supabase) {
+      if (!isSanityConfigured && !supabase) {
         setHits([]);
         setSearchError(supabaseConfigError);
         setLoading(false);
@@ -73,22 +125,29 @@ export function SearchBox({
       void (async () => {
       try {
         const groups = await Promise.all(
-          TABLES.map(async (table) => {
+          (isSanityConfigured ? [...TABLES, 'sparePart' as const] : TABLES).map(async (table) => {
             let rows = catalogCache.current[table];
             if (!rows) {
-              const loadedRows: Record<string, unknown>[] = [];
-              let offset = 0;
-              while (!controller.signal.aborted) {
-                const { data, error } = await client
-                  .from(table)
-                  .select('*')
-                  .range(offset, offset + PAGE_SIZE - 1)
-                  .abortSignal(controller.signal);
-                if (error) throw error;
-                const page = (data ?? []) as Record<string, unknown>[];
-                loadedRows.push(...page);
-                if (page.length < PAGE_SIZE) break;
-                offset += page.length;
+              let loadedRows: Record<string, unknown>[];
+              if (isSanityConfigured) {
+                loadedRows = table === 'sparePart'
+                  ? await getSanitySpareParts()
+                  : await getSanityCatalog(table === 'cars' ? 'car' : table === 'bikes' ? 'bike' : 'gadget');
+              } else {
+                loadedRows = [];
+                let offset = 0;
+                while (!controller.signal.aborted) {
+                  const { data, error } = await client!
+                    .from(table)
+                    .select('*')
+                    .range(offset, offset + PAGE_SIZE - 1)
+                    .abortSignal(controller.signal);
+                  if (error) throw error;
+                  const page = (data ?? []) as Record<string, unknown>[];
+                  loadedRows.push(...page);
+                  if (page.length < PAGE_SIZE) break;
+                  offset += page.length;
+                }
               }
               if (!controller.signal.aborted) catalogCache.current[table] = loadedRows;
               rows = loadedRows;
@@ -96,14 +155,16 @@ export function SearchBox({
 
             const matchingRows = rows
               .filter((row) => row.id !== null && row.id !== undefined)
-              .filter((row) => searchableText(row).includes(term.toLowerCase()))
+              .filter((row) => matchesSearch(row, term))
               .sort((a, b) => {
                 const score = (row: Record<string, unknown>) => {
-                  const brand = String(row.brand ?? '').toLowerCase();
-                  const model = String(row.model_name ?? '').toLowerCase();
-                  if (brand === term.toLowerCase() || model === term.toLowerCase()) return 0;
-                  if (brand.startsWith(term.toLowerCase()) || model.startsWith(term.toLowerCase())) return 1;
-                  if (brand.includes(term.toLowerCase()) || model.includes(term.toLowerCase())) return 2;
+                  const brand = normalizeSearchText(String(row.brand ?? ''));
+                  const model = normalizeSearchText(String(row.model_name ?? row.name ?? ''));
+                  const query = normalizeSearchText(term);
+                  const compactQuery = query.replace(/\s+/g, '');
+                  const compactModel = `${brand} ${model}`.replace(/\s+/g, '');
+                  if (compactModel === compactQuery) return 0;
+                  if (compactModel.includes(compactQuery)) return 1;
                   return 3;
                 };
                 return score(a) - score(b);
@@ -126,9 +187,13 @@ export function SearchBox({
               return {
                 id: String(r.id),
                 table,
-                brand: String(r.brand ?? ''),
-                name: String(r.model_name ?? ''),
-                thumb: typeof r.thumbnail_url === 'string' ? r.thumbnail_url : null,
+                brand: String(r.brand ?? (table === 'sparePart' ? 'OEM Parts' : '')),
+                name: String(r.model_name ?? r.name ?? ''),
+                thumb: typeof r.thumbnail_url === 'string'
+                  ? r.thumbnail_url
+                  : typeof r.image_url === 'string'
+                    ? r.image_url
+                    : null,
                 ...(table === 'gadgets' && device ? { device } : {}),
               };
             });

@@ -22,9 +22,20 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Catalog configuration
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the local environment to enable catalog search, item details, leads, and the spare-parts studio. The public anonymous key must be restricted with appropriate Supabase Row Level Security policies.
+Set `NEXT_PUBLIC_SANITY_PROJECT_ID` and optionally `NEXT_PUBLIC_SANITY_DATASET` (defaults to `production`) to use Sanity for the catalog. The embedded Studio is available at `/studio`. The existing Supabase catalog remains a fallback when a Sanity project ID is not configured.
 
-The catalog reads vehicle records from `cars` and `bikes`, and phone/laptop records from `gadgets`. Gadget records need a `category`, `product_type`, `device_type`, model name, or specs value that identifies the device type. Spare-parts assembly reads `spare_parts`; each record needs an `id`, `name`, and `vehicle` or `vehicle_system` (`car` or `bike`). `vehicle_id`, `category`, fitment, and partner URL fields are optional. Partner purchase actions remain available but report pending activation when a valid HTTPS URL is not configured.
+The Studio route uses the requested static segment configuration. Next.js 16 does not allow route-segment `dynamic` settings with Cache Components, so Cache Components and its dependent partial-prefetching option are disabled in the existing Next.js config.
+
+The API seeder uses `SANITY_API_TOKEN` for write access and fetches each configured endpoint below. Endpoint responses must be a JSON array, or an object with an `items` or `results` array, using the exact field names defined by the Sanity schemas. `SANITY_CATALOG_API_TOKEN` is an optional bearer token for those source APIs.
+
+| Environment variable | Document type |
+| --- | --- |
+| `SANITY_CATALOG_CARS_API_URL` | `car` |
+| `SANITY_CATALOG_BIKES_API_URL` | `bike` |
+| `SANITY_CATALOG_GADGETS_API_URL` | `gadget` |
+| `SANITY_CATALOG_SPARE_PARTS_API_URL` | `sparePart` |
+
+Vehicle and gadget API records must include `thumbnail_url`, optional `gallery_urls` (HTTPS image URLs), and `colors` with `name`, `hex`, and `image_url`. Spare-part records use `image_url`. The seeder validates required specs and prices, verifies image MIME types and file signatures, uploads each record's own media assets, and does not invent affiliate links. Run `npm run seed:sanity` after configuring at least one endpoint.
 
 ## Learn More
 

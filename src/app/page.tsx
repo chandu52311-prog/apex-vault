@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { REGION_REGISTRY, RegionConfig } from '@/data/regions';
 import { calculateMonthlyEMI } from '@/data/finance';
 import { supabase, supabaseConfigError } from '@/lib/supabase';
+import { getSanityCatalog } from '@/sanity/lib/catalog';
+import { isSanityConfigured } from '@/sanity/lib/client';
 import { SearchBox } from '@/components/Navbar';
 
 // Google AdSense Compliance Global Footer
@@ -155,7 +157,7 @@ export default function HomePage() {
         return;
       }
 
-      if (!supabase) {
+      if (!isSanityConfigured && !supabase) {
         setItems([]);
         setCatalogError(supabaseConfigError);
         setLoading(false);
@@ -165,15 +167,20 @@ export default function HomePage() {
       setLoading(true);
       const table = fetchTab === 'cars' || fetchTab === 'bikes' ? fetchTab : 'gadgets';
       try {
-        const { data, error } = await supabase
-          .from(table)
-          .select('*')
-          .abortSignal(controller.signal);
+        const data = isSanityConfigured
+          ? await getSanityCatalog(table === 'cars' ? 'car' : table === 'bikes' ? 'bike' : 'gadget')
+          : await (async () => {
+              const { data: rows, error } = await supabase!
+                .from(table)
+                .select('*')
+                .abortSignal(controller.signal);
+              if (error) throw error;
+              return (rows ?? []) as Record<string, unknown>[];
+            })();
 
         if (isCancelled || controller.signal.aborted) return;
 
-        if (error) throw error;
-        const validItems = cleanCatalogItems((data ?? []) as Record<string, unknown>[], fetchTab);
+        const validItems = cleanCatalogItems(data, fetchTab);
         setItems(validItems);
       } catch (error) {
         if (!isCancelled && !controller.signal.aborted) {
