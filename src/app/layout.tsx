@@ -2,6 +2,9 @@ import './globals.css';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  verification: {
+    google: 'AfKN8ctfN2thC5_ROpba3zLJLwLvUaaaPdmq3ZAOXq0',
+  },
   title: 'Apex Vault | Luxury Supercars & Tech Registry',
   description: 'Verified luxury automotive and high-end tech portal.',
 };
