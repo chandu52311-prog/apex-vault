@@ -17,6 +17,7 @@ interface ColorOption {
   name: string;
   hex: string;
   image?: string;
+  attribution?: string;
   gallery?: string[];
   cities?: string[];
 }
@@ -53,7 +54,10 @@ interface ProductItem {
   retail_price?: number;
   price_inr?: number;
   thumbnail_url: string;
+  thumbnail_attribution?: string;
+  image_attribution?: string;
   gallery?: string[];
+  gallery_attributions?: string[];
   colors?: ColorOption[];
   specs?: Record<string, unknown>;
   amazon_affiliate_url?: string;
@@ -137,6 +141,7 @@ function parseColorOptions(colors: unknown): ColorOption[] {
           ? color.hex.trim()
           : '#fbbf24',
         image: imageCandidate || undefined,
+        attribution: optionalString(color.image_attribution),
         gallery: Array.isArray(color.gallery)
           ? color.gallery.filter((url): url is string => typeof url === 'string' && url.trim().length > 0).map((url) => url.trim())
           : Array.isArray(color.images)
@@ -347,7 +352,10 @@ function ItemDetailContent() {
           price_inr: optionalNumber(data.price_inr),
           retail_price: optionalNumber(data.retail_price),
           thumbnail_url: (optionalString(data.thumbnail_url) ?? optionalString(data.image_url))?.trim() ?? '',
+          thumbnail_attribution: optionalString(data.thumbnail_attribution),
+          image_attribution: optionalString(data.image_attribution),
           gallery: parseImageList(data.gallery),
+          gallery_attributions: parseImageList(data.gallery_attributions),
           colors: parseColorOptions(data.colors),
           specs: isRecord(data.specs) ? data.specs : undefined,
           amazon_affiliate_url: optionalString(data.amazon_affiliate_url),
@@ -664,7 +672,12 @@ function ItemDetailContent() {
                 <img
                   key={activeImage}
                   src={activeImage}
-                  alt={`${product.brand} ${product.model_name}`}
+                  alt={
+                    product.colors?.find((color) => color.image === activeImage)?.attribution ||
+                    (product.thumbnail_url === activeImage ? product.thumbnail_attribution : undefined) ||
+                    product.gallery_attributions?.[product.gallery?.indexOf(activeImage) ?? -1] ||
+                    `${product.brand} ${product.model_name}`
+                  }
                   className="h-full w-full object-cover object-center transition-all duration-500 ease-out select-none"
                   draggable="false"
                   onError={(event) => {
@@ -758,7 +771,7 @@ function ItemDetailContent() {
                       >
                         <img
                           src={url}
-                          alt={`${product.model_name} frame ${idx + 1}`}
+                          alt={product.gallery_attributions?.[idx] || `${product.model_name} frame ${idx + 1}`}
                           className="h-full w-full object-cover select-none"
                           draggable="false"
                         />

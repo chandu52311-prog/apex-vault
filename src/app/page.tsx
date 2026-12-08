@@ -364,7 +364,9 @@ export default function HomePage() {
                           {typeof item.thumbnail_url === 'string' && item.thumbnail_url.trim() ? (
                             <img
                               src={item.thumbnail_url}
-                              alt={String(item.model_name ?? '')}
+                              alt={typeof item.thumbnail_attribution === 'string' && item.thumbnail_attribution
+                                ? item.thumbnail_attribution
+                                : String(item.model_name ?? '')}
                               className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                             />
                           ) : (
@@ -372,9 +374,6 @@ export default function HomePage() {
                               Image pending verification
                             </div>
                           )}
-                          <div className="absolute top-2.5 right-2.5 rounded bg-amber-400/90 px-2 py-0.5 text-[9px] font-bold uppercase text-black">
-                            {selectedCity}
-                          </div>
                         </div>
 
                         <div className="mt-4 flex items-center gap-2">
