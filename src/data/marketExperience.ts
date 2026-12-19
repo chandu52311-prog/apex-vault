@@ -31,12 +31,15 @@ const phoneUS='https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pr
 const phoneIN='https://www.apple.com/in/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max-the-most-powerful-and-advanced-pro-models-ever/';
 const phoneGB='https://www.apple.com/uk/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max-the-most-powerful-and-advanced-pro-models-ever/';
 const mac='https://www.apple.com/newsroom/2026/03/apple-introduces-macbook-pro-with-all-new-m5-pro-and-m5-max/';
+const macIN='https://www.apple.com/in/newsroom/2026/03/apple-introduces-macbook-pro-with-all-new-m5-pro-and-m5-max/';
 const p=(amount:number,currency:string,market:MarketCode,date:string,source:string):Price=>({amount,currency,market,date,source});
 const references:Record<string,Price[]>={
+ 'apple-iphone-16-pro-max-1tb-carbon-edition':[p(1199,'USD','US','Sep 2024','https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/')],
+ 'samsung-galaxy-s25-ultra-1tb-carbon-edition':[p(1299.99,'USD','US','Jan 2025','https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/'),p(129999,'INR','IN','Jan 2025','https://news.samsung.com/in/samsung-india-launches-galaxy-s25-series-your-true-ai-companion-pre-order-now-for-exciting-offers')],
  'apple-iphone-17-pro':[p(1099,'USD','US','Sep 2025',phoneUS),p(134900,'INR','IN','Sep 2025',phoneIN),p(1099,'GBP','GB','Sep 2025',phoneGB)],
  'apple-iphone-17-pro-max':[p(1199,'USD','US','Sep 2025',phoneUS),p(149900,'INR','IN','Sep 2025',phoneIN),p(1199,'GBP','GB','Sep 2025',phoneGB)],
- 'apple-macbook-pro-14-m5-pro':[p(2199,'USD','US','Mar 2026',mac)],
- 'apple-macbook-pro-16-m5-max':[p(3899,'USD','US','Mar 2026',mac)],
+ 'apple-macbook-pro-14-m5-pro':[p(2199,'USD','US','Mar 2026',mac),p(249900,'INR','IN','Mar 2026',macIN)],
+ 'apple-macbook-pro-16-m5-max':[p(3899,'USD','US','Mar 2026',mac),p(429900,'INR','IN','Mar 2026',macIN)],
  'ducati-panigale-v4-r-base-spec':[p(49995,'USD','US','MY2026','https://www.ducati.com/us/en/bikes/panigale/panigale-v4-r')],
  'ducati-panigale-v4-r':[p(49995,'USD','US','MY2026','https://www.ducati.com/us/en/bikes/panigale/panigale-v4-r')],
  'bugatti-tourbillon':[p(3800000,'EUR','FR','Jun 2024','https://newsroom.bugatti.com/en/press-releases/the-bugatti-tourbillon-an-automotive-icon-pour-leternite')],
@@ -45,7 +48,7 @@ const references:Record<string,Price[]>={
 export function marketPrice(id:string, market:MarketCode){
  const list=references[id];if(!list)return null;
  const local=list.find(x=>x.market===market);const source=local||list[0];
- const currency=marketInfo(market)[2]||source.currency;
+ const currency=marketInfo(market)[2]||'USD';
  const converted=!local&&currency!==source.currency;
  const amount=converted?source.amount/fx[source.currency]*fx[currency]:source.amount;
  if(!Number.isFinite(amount))return null;
