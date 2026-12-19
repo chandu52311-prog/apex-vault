@@ -24,3 +24,14 @@ export function dealerLink(brand:string,market:MarketCode) {
  return dealer[brand] ? {url:dealer[brand],label:'Find an authorized dealer'} : null;
 }
 export function configurationLink(brand:string) {return configuration[brand] ?? null;}
+
+export function officialStore(brand:string,market:MarketCode,device:string){
+ if(brand==='Apple'){
+   if(market==='GB')return 'https://www.apple.com/uk/store';
+   if(market==='IN'&&device==='Smartphone')return 'https://www.apple.com/in/shop/buy-iphone';
+   return 'https://www.apple.com/choose-country-region/';
+ }
+ if(brand==='ASUS')return market==='IN'?'https://www.asus.com/in/store/':'https://www.asus.com/store.html';
+ if(brand==='Lenovo'&&['IN','SG','AU','JP','KR','HK','NZ'].includes(market))return 'https://locate.lenovo.com/';
+ return null;
+}

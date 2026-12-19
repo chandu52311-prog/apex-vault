@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {affiliateFor} from '@/data/affiliateLinks';
-import {markets,isMarket,dealerLink,configurationLink,type MarketCode} from '@/data/markets';
+import {markets,isMarket,dealerLink,configurationLink,officialStore,type MarketCode} from '@/data/markets';
 
 export function MarketSelector({onChange}:{onChange?:(code:MarketCode)=>void}) {
  const [market,setMarket]=useState<MarketCode>('US');
@@ -9,10 +9,11 @@ export function MarketSelector({onChange}:{onChange?:(code:MarketCode)=>void}) {
  return <label className="av-market"><span>Market</span><select value={market} onChange={e=>{const v=e.target.value;if(!isMarket(v))return;setMarket(v);onChange?.(v);try{localStorage.setItem('apex-market',v)}catch{}}}>{markets.map(([code,name,currency])=><option key={code} value={code}>{name}{currency?' · '+currency:''}</option>)}</select></label>
 }
 
-export default function MarketActions({productId,brand,kind,manufacturerUrl,collector=false}:{productId:string;brand:string;kind:string;manufacturerUrl:string;collector?:boolean}) {
+export default function MarketActions({productId,brand,kind,category='',manufacturerUrl,collector=false}:{productId:string;brand:string;kind:string;category?:string;manufacturerUrl:string;collector?:boolean}) {
  const [market,setMarket]=useState<MarketCode>('US');
  const vehicle=kind==='car'||kind==='bike';
  const dealer=vehicle?dealerLink(brand,market):null;
+ const store=kind==='gadget'?officialStore(brand,market,category):null;
  const affiliate=affiliateFor(productId,market);
  const configurator=vehicle?configurationLink(brand):null;
  return <div className="av-market-panel">
@@ -20,6 +21,7 @@ export default function MarketActions({productId,brand,kind,manufacturerUrl,coll
    <p className="av-availability">{collector?'Collector reference · allocation not verified':'Availability · confirm with authorized seller'}</p>
    <div className="av-action-links">
      {manufacturerUrl&&<a href={manufacturerUrl} target="_blank" rel="noopener noreferrer" className="av-primary">{vehicle?'Official model information':kind==='sparePart'?'Official component details':'Official product information'} ↗</a>}
+     {store&&<a className="av-secondary" href={store} target="_blank" rel="noopener noreferrer">Find official store / availability ↗</a>}
      {dealer&&<a href={dealer.url} target="_blank" rel="noopener noreferrer" className="av-secondary">{dealer.label} ↗</a>}
      {configurator&&<a href={configurator} target="_blank" rel="noopener noreferrer" className="av-secondary">Official configurator / colors ↗</a>}
    </div>
