@@ -91,7 +91,19 @@ function parseParts(rows: Record<string, unknown>[]): AssemblyPart[] {
   });
 }
 
-function BlueprintCar() {
+function BlueprintCar({ vehicle }: { vehicle: VehicleSystem }) {
+  if (vehicle === 'Bike') return (
+    <svg viewBox="0 0 100 100" className="h-full w-full" role="img" aria-label="Illustrative motorcycle silhouette, not an installation diagram">
+      <g stroke="#fbbf24" strokeOpacity=".65" strokeWidth=".65" fill="none">
+        <circle cx="24" cy="69" r="13"/><circle cx="24" cy="69" r="9"/>
+        <circle cx="77" cy="69" r="13"/><circle cx="77" cy="69" r="9"/>
+        <path d="M24 69 L45 59 L54 70 L24 69 M45 59 L34 43 L61 39 L69 48 L54 70Z"/>
+        <path d="M24 43 L34 43 L45 49 L62 48 L69 39 L77 69 M68 39 L63 29 L73 32 L81 45 L77 51 L62 48 M45 49 L52 56 L61 54 L54 66 L42 63Z" fill="#fbbf2414"/>
+        <path d="M34 43 L23 39 L39 36 L46 41 M69 39 L65 36 L60 36 M46 70 L60 70 L64 65" />
+        <path d="M10 83 H90" strokeDasharray="1 2"/>
+      </g>
+    </svg>
+  );
   return (
     <svg
       viewBox="0 0 100 100"
@@ -255,7 +267,7 @@ export default function InteractiveAssemblyGame() {
           <div>
             <div className="text-[9px] uppercase tracking-widest text-neutral-500">Build Status</div>
             <div className="mt-0.5 text-xs font-bold text-white">
-              {complete ? 'Engine Revving' : 'Workshop Active'}
+              {complete ? 'Selection complete' : 'Planning in progress'}
             </div>
           </div>
           <div className="ml-3 h-8 w-px bg-white/10" />
@@ -271,21 +283,21 @@ export default function InteractiveAssemblyGame() {
         <div className="border-b border-white/[0.08] p-4 sm:p-7 lg:border-b-0 lg:border-r">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[10px] uppercase tracking-[.22em] text-neutral-500">01 / Chassis Blueprint</div>
+              <div className="text-[10px] uppercase tracking-[.22em] text-neutral-500">01 / Component preview</div>
               <div className="mt-0.5 text-xs font-bold capitalize text-neutral-200">{vehicle === 'Car' ? 'Porsche 911 GT3 RS (992.1)' : 'Ducati Panigale V4 R (2026)'} Platform</div>
             </div>
             <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300">
               <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-              Live Snap Fitment
+              Illustrative preview
             </span>
           </div>
 
           <div className="relative mx-auto aspect-[1.15/1] w-full max-w-[650px] overflow-hidden rounded-2xl border border-white/10 bg-black p-5 sm:p-8 shadow-2xl">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#333_1px,transparent_1px)] [background-size:24px_24px] opacity-30" />
-            <div className="absolute left-4 top-4 text-[8px] font-mono tracking-widest text-neutral-600">AV / CHASSIS 911-RS</div>
+            <div className="absolute left-4 top-4 text-[8px] font-mono tracking-widest text-neutral-600">{vehicle === 'Car' ? 'AV / 911-RS' : 'AV / V4-R'}</div>
 
             <div className="absolute inset-[12%_13%]">
-              <BlueprintCar />
+              <BlueprintCar vehicle={vehicle} />
               {vehicleParts.map((part, index) => {
                 const isInstalled = installed.includes(part.id);
                 return (
@@ -302,7 +314,7 @@ export default function InteractiveAssemblyGame() {
                   >
                     {isInstalled ? <Check size={18} /> : <span>{String(index + 1).padStart(2, '0')}</span>}
                     <span className="pointer-events-none absolute bottom-full mb-2 hidden whitespace-nowrap rounded-md border border-white/10 bg-black px-2 py-1 text-[9px] text-neutral-200 group-hover:block z-20">
-                      {part.category} · {isInstalled ? 'Locked' : 'Click to Snap'}
+                      {part.category} · {isInstalled ? 'Selected' : 'Click to select'}
                     </span>
                   </button>
                 );
@@ -312,8 +324,8 @@ export default function InteractiveAssemblyGame() {
 
           <div className="mx-auto mt-5 max-w-[650px]">
             <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-widest text-neutral-500">
-              <span>Installation Progress</span>
-              <span className="font-mono text-amber-400 font-bold">{vehicleParts.filter((part) => installed.includes(part.id)).length} / {vehicleParts.length} Locked</span>
+              <span>Selection progress</span>
+              <span className="font-mono text-amber-400 font-bold">{vehicleParts.filter((part) => installed.includes(part.id)).length} / {vehicleParts.length} selected</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-neutral-900">
               <div
@@ -421,7 +433,7 @@ export default function InteractiveAssemblyGame() {
                           : 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 hover:bg-amber-300 active:scale-[0.98]'
                       }`}
                     >
-                      {isInstalled ? <><Check size={13} /> Installed &amp; Locked</> : <>Snap into place <ChevronRight size={13} /></>}
+                      {isInstalled ? <><Check size={13} /> Installed &amp; Locked</> : <>Add to plan <ChevronRight size={13} /></>}
                     </button>
                     {Object.values(part.affiliateLinks).some(Boolean) && <button
                       type="button"
@@ -478,13 +490,13 @@ export default function InteractiveAssemblyGame() {
         <div className="relative overflow-hidden border-t-2 border-emerald-500 bg-gradient-to-r from-emerald-950 via-neutral-950 to-emerald-950 px-5 py-8 text-center sm:px-8 shadow-[0_0_50px_rgba(16,185,129,0.3)]">
           <div className="relative">
             <span className="rounded bg-emerald-500/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-400 border border-emerald-500/40">
-              🔥 WOW, SUPER! ASSEMBLY COMPLETE
+              Selection complete
             </span>
             <h3 className="mt-3 text-3xl font-black uppercase tracking-tight text-white sm:text-4xl">
-              Engine Ignition Successful — Ready for Track!
+              Your component plan is ready
             </h3>
             <p className="mt-1 text-xs text-neutral-300">
-              All components in this build have been installed.
+              All listed components are selected. This is a planning preview, not an installation or safety certification.
             </p>
             <button
               type="button"
@@ -498,7 +510,7 @@ export default function InteractiveAssemblyGame() {
       )}
 
       <footer className="flex flex-col gap-2 border-t border-white/10 px-5 py-4 text-[9px] uppercase tracking-widest text-neutral-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <span>Apex Vault Global Verified Registry</span>
+        <span>Apex Vault Luxury Collection</span>
         <span>Precision Engineering &amp; Virtual Assembly Studio</span>
       </footer>
     </section>
