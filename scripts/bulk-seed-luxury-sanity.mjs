@@ -246,7 +246,6 @@ async function run() {
   console.log('DONE: All 1,100 luxury items committed to Sanity!');
 }
 
-run().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Deliberately disabled: this historical script fabricated editions, prices and parts.
+console.error('Retired synthetic demo seed. Use genuine source records instead.');
+process.exit(1);

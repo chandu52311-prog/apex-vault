@@ -3,8 +3,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { Check, ChevronRight, ExternalLink, Gauge, LockKeyhole, Package, Search, ShoppingBag, Sparkles, Wrench, Zap } from 'lucide-react';
-import { supabase, supabaseConfigError } from '@/lib/supabase';
-import { isSanityConfigured } from '@/sanity/lib/client';
 import { getSanitySpareParts } from '@/sanity/lib/catalog';
 
 type PartCategory = 'Aero' | 'Brakes' | 'Exhaust' | 'Wheels' | 'Other';
@@ -19,6 +17,7 @@ type AssemblyPart = {
   category: PartCategory;
   description: string;
   fitment: string;
+  manufacturerUrl?: string;
   position: { x: number; y: number };
   searchQuery: string;
   affiliateLinks: Partial<Record<Retailer, string>>;
@@ -40,6 +39,7 @@ const PART_POSITIONS = [
   { x: 24, y: 69 },
   { x: 77, y: 69 },
   { x: 24, y: 25 },
+  { x: 50, y: 48 },
 ];
 
 function isHttpUrl(value: unknown): value is string {
@@ -79,6 +79,7 @@ function parseParts(rows: Record<string, unknown>[]): AssemblyPart[] {
       category,
       description: typeof row.description === 'string' ? row.description : '',
       fitment: typeof row.fitment === 'string' ? row.fitment : '',
+      manufacturerUrl: isHttpUrl(row.manufacturer_url) ? row.manufacturer_url : undefined,
       position: PART_POSITIONS[index % PART_POSITIONS.length],
       searchQuery: [name, row.brand, row.model_name, row.description, row.fitment].filter(Boolean).join(' '),
       affiliateLinks: {
@@ -142,7 +143,7 @@ export default function InteractiveAssemblyGame() {
   const [partsLoading, setPartsLoading] = useState(true);
   const [partsError, setPartsError] = useState('');
   const [installed, setInstalled] = useState<string[]>([]);
-  const [vehicle, setVehicle] = useState<VehicleSystem>('Car');
+  const [vehicle, setVehicle] = useState<VehicleSystem>(vehicleId.includes('ducati') ? 'Bike' : 'Car');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('All');
   const [showGateway, setShowGateway] = useState<string | null>(null);
@@ -156,26 +157,11 @@ export default function InteractiveAssemblyGame() {
       setPartsLoading(true);
       setPartsError('');
       setParts([]);
-      if (!isSanityConfigured && !supabase) {
-        setPartsError(supabaseConfigError);
-        setPartsLoading(false);
-        return;
-      }
-
       try {
-        const data = isSanityConfigured
-          ? await getSanitySpareParts()
-          : await (async () => {
-              const { data: rows, error } = await supabase!
-                .from('spare_parts')
-                .select('*')
-                .abortSignal(controller.signal);
-              if (error) throw error;
-              return (rows ?? []) as Record<string, unknown>[];
-            })();
+        const data = await getSanitySpareParts();
         if (!cancelled) {
           const parsed = parseParts(data);
-          setParts(parsed.filter((part) => !part.vehicleId || part.vehicleId === vehicleId));
+          setParts(parsed.filter(part => part.vehicleId === 'porsche-911-gt3-rs' || part.vehicleId === 'ducati-panigale-v4-r'));
         }
       } catch (error) {
         if (!cancelled && !controller.signal.aborted) {
@@ -243,7 +229,7 @@ export default function InteractiveAssemblyGame() {
             Virtual Assembly &amp; <span className="text-amber-400">Spare Parts Lab</span>
           </h2>
           <p className="mt-1 text-sm text-neutral-400">
-            Build elite supercars part-by-part using our interactive wireframe canvas.
+            Illustrative components planner. Confirm exact fitment and installation requirements with the manufacturer.
           </p>
           <div className="mt-4 flex gap-2">
             {(['Car', 'Bike'] as VehicleSystem[]).map((item) => (
@@ -286,7 +272,7 @@ export default function InteractiveAssemblyGame() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-[10px] uppercase tracking-[.22em] text-neutral-500">01 / Chassis Blueprint</div>
-              <div className="mt-0.5 text-xs font-bold capitalize text-neutral-200">{vehicleId.replace(/[-_]+/g, ' ') || 'Vehicle'} Platform</div>
+              <div className="mt-0.5 text-xs font-bold capitalize text-neutral-200">{vehicle === 'Car' ? 'Porsche 911 GT3 RS (992.1)' : 'Ducati Panigale V4 R (2026)'} Platform</div>
             </div>
             <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300">
               <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
@@ -416,7 +402,10 @@ export default function InteractiveAssemblyGame() {
                       <p className="text-[10px] text-neutral-400 mt-0.5">{part.description}</p>
                       <div className="mt-2 flex items-center gap-2">
                         <span className={`rounded border px-2 py-0.5 text-[9px] font-bold uppercase ${CATEGORY_STYLE[part.category]}`}>{part.category}</span>
-                        {part.fitment && <span className="text-[9px] text-neutral-500">{part.fitment}</span>}
+                        {part.fitment && <span className="text-[10px] text-neutral-400">{part.fitment}</span>}
+                      </div>
+                      {part.manufacturerUrl && <a href={part.manufacturerUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-amber-300 underline">Manufacturer details ↗</a>}
+                      <div>
                       </div>
                     </div>
                   </div>
@@ -434,7 +423,7 @@ export default function InteractiveAssemblyGame() {
                     >
                       {isInstalled ? <><Check size={13} /> Installed &amp; Locked</> : <>Snap into place <ChevronRight size={13} /></>}
                     </button>
-                    <button
+                    {Object.values(part.affiliateLinks).some(Boolean) && <button
                       type="button"
                       onClick={() => {
                         setShowGateway(showGateway === part.id ? null : part.id);
@@ -444,7 +433,7 @@ export default function InteractiveAssemblyGame() {
                       className="grid h-8 w-9 place-items-center rounded-lg border border-white/10 bg-neutral-900 text-neutral-300 hover:border-amber-400 hover:text-amber-400 transition"
                     >
                       <ShoppingBag size={14} />
-                    </button>
+                    </button>}
                   </div>
 
                   {showGateway === part.id && (

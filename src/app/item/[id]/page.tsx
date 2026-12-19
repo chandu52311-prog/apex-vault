@@ -1,7 +1,8 @@
 import { cache } from 'react';
+import Link from 'next/link';
+import Footer from '@/components/Footer';
 import type { Metadata } from 'next';
 import { getSanityItemByIdentifier } from '@/sanity/lib/catalog';
-import { isSanityConfigured } from '@/sanity/lib/client';
 import ItemDetailClient from './item-detail-client';
 
 const siteUrl = 'https://www.apex-vault.app';
@@ -16,7 +17,7 @@ function itemName(item: Record<string, unknown>) {
 }
 
 function itemBrand(item: Record<string, unknown>) {
-  return String(item.brand ?? (item._type === 'sparePart' ? 'Apex Vault OEM' : ''));
+  return String(item.brand ?? (item._type === 'sparePart' ? 'Performance component' : ''));
 }
 
 function itemDescription(item: Record<string, unknown>) {
@@ -52,7 +53,7 @@ function pricesFor(item: Record<string, unknown>) {
 }
 
 function jsonLdFor(item: Record<string, unknown>) {
-  const canonical = `${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item._id))}`;
+  const canonical = `${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item._id ?? item.id))}`;
   const images = [
     item.thumbnail_url,
     ...(Array.isArray(item.gallery) ? item.gallery : []),
@@ -106,7 +107,7 @@ function jsonLdFor(item: Record<string, unknown>) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const item = isSanityConfigured ? await getItem(id) : null;
+  const item = await getItem(id).catch(() => null);
   if (!item) {
     return {
       title: 'Luxury Registry Item | Apex Vault',
@@ -116,7 +117,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const name = `${itemBrand(item)} ${itemName(item)}`.trim();
-  const canonical = `${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item._id))}`;
+  const canonical = `${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item._id ?? item.id))}`;
   const image = typeof item.thumbnail_url === 'string'
     ? item.thumbnail_url
     : typeof item.image_url === 'string'
@@ -146,8 +147,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ItemDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const item = isSanityConfigured ? await getItem(id) : null;
+  const item = await getItem(id).catch(() => null);
 
+  if (item?.reference_only) {
+    const name = itemName(item);
+    const url = typeof item.manufacturer_url === 'string' ? item.manufacturer_url : null;
+    const thumbnail = typeof item.thumbnail_url === 'string' ? item.thumbnail_url : null;
+    const assembly = item._type === 'car' && /911 gt3 rs/i.test(name) ? 'porsche-911-gt3-rs' :
+      item._type === 'bike' && /panigale v4 r/i.test(name) ? 'ducati-panigale-v4-r' : null;
+    return <main className="av-site"><div className="av-detail">
+      <Link href="/" className="av-header-link">← Back to the collection</Link>
+      <div className="av-detail-grid">
+        <div>{thumbnail ? <img className="av-detail-img" src={thumbnail} alt={name}/> : <div className="av-detail-img av-no-photo"><span>{itemBrand(item)}</span><small>Photography awaiting verification</small></div>}
+        {typeof item.thumbnail_attribution === 'string' && <p className="av-disclosure">{item.thumbnail_attribution}{typeof item.thumbnail_source === 'string' && <> · <a href={item.thumbnail_source} target="_blank" rel="noopener noreferrer">Photo source</a></>}{typeof item.thumbnail_license === 'string' && <> · <a href={item.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a></>}</p>}</div>
+        <div><p className="av-kicker">{itemBrand(item)} · {String(item.category ?? item.tier ?? 'Collection')}</p><h1>{name}</h1>
+          {Boolean(item.fitment) && <p>{String(item.fitment)}</p>}
+          <p>{item._type === 'sparePart' ? String(item.description) : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>
+          {url && <a href={url} target="_blank" rel="noopener noreferrer" className="av-primary">Manufacturer information ↗</a>}
+          {assembly && <p><Link href={'/assembly/'+assembly} className="av-header-link">Explore assembly studio ↗</Link></p>}
+        </div>
+      </div>
+      <p className="av-disclosure">Model reference only. No unverified prices, inventory or configurations are published.</p>
+    </div><Footer/></main>;
+  }
   return (
     <>
       {item && (

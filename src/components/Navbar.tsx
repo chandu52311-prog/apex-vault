@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { supabase, supabaseConfigError } from '@/lib/supabase';
 import {
   CATEGORIES,
   COUNTRIES,
@@ -15,6 +14,7 @@ import {
 } from '@/lib/locations';
 import { getSanityCatalog, getSanitySpareParts } from '@/sanity/lib/catalog';
 import { isSanityConfigured } from '@/sanity/lib/client';
+import { deviceKind } from '@/sanity/lib/quality';
 
 type SearchTable = Table | 'sparePart';
 
@@ -28,7 +28,7 @@ interface Hit {
 }
 
 const cleanTerm = (s: string) => s.replace(/[,()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
-const hitHref = (h: Hit) => `/item/${encodeURIComponent(h.id)}?t=${h.table}${h.device ? `&device=${h.device}` : ''}`;
+const hitHref = (h: Hit) => `/item/${encodeURIComponent(h.id)}?t=${h.table === 'sparePart' ? 'spare-parts' : h.table}${h.device ? `&device=${h.device}` : ''}`;
 const searchableText = (value: unknown) =>
   JSON.stringify(value ?? '').toLowerCase().replace(/[_-]+/g, ' ');
 const normalizeSearchText = (value: string) =>
@@ -79,7 +79,6 @@ function matchesSearch(row: Record<string, unknown>, term: string): boolean {
   );
 }
 
-const PAGE_SIZE = 500;
 
 export function SearchBox({
   mode = 'filter',
@@ -112,43 +111,24 @@ export function SearchBox({
         setSearchError('');
         return;
       }
-      if (!isSanityConfigured && !supabase) {
+      if (!isSanityConfigured) {
         setHits([]);
-        setSearchError(supabaseConfigError);
+        setSearchError('Catalog configuration unavailable.');
         setLoading(false);
         return;
       }
 
-      const client = supabase;
       setLoading(true);
       setSearchError('');
       void (async () => {
       try {
         const groups = await Promise.all(
-          (isSanityConfigured ? [...TABLES, 'sparePart' as const] : TABLES).map(async (table) => {
+          [...TABLES, 'sparePart' as const].map(async (table) => {
             let rows = catalogCache.current[table];
             if (!rows) {
-              let loadedRows: Record<string, unknown>[];
-              if (isSanityConfigured) {
-                loadedRows = table === 'sparePart'
-                  ? await getSanitySpareParts()
-                  : await getSanityCatalog(table === 'cars' ? 'car' : table === 'bikes' ? 'bike' : 'gadget');
-              } else {
-                loadedRows = [];
-                let offset = 0;
-                while (!controller.signal.aborted) {
-                  const { data, error } = await client!
-                    .from(table)
-                    .select('*')
-                    .range(offset, offset + PAGE_SIZE - 1)
-                    .abortSignal(controller.signal);
-                  if (error) throw error;
-                  const page = (data ?? []) as Record<string, unknown>[];
-                  loadedRows.push(...page);
-                  if (page.length < PAGE_SIZE) break;
-                  offset += page.length;
-                }
-              }
+              const loadedRows = table === 'sparePart'
+                ? await getSanitySpareParts()
+                : await getSanityCatalog(table === 'cars' ? 'car' : table === 'bikes' ? 'bike' : 'gadget');
               if (!controller.signal.aborted) catalogCache.current[table] = loadedRows;
               rows = loadedRows;
             }
@@ -171,18 +151,7 @@ export function SearchBox({
               })
               .slice(0, 4);
             return matchingRows.map((r) => {
-              const gadgetText = searchableText({
-                category: r.category,
-                product_type: r.product_type,
-                device_type: r.device_type,
-                model_name: r.model_name,
-                specs: r.specs,
-              });
-              const device: Hit['device'] = /\b(phone|smartphone|mobile|handset|iphone|android)\b/i.test(gadgetText)
-                ? 'phones'
-                : /\b(laptop|notebook|workstation|macbook|thinkpad|ultrabook)\b/i.test(gadgetText)
-                  ? 'laptops'
-                  : undefined;
+              const device = deviceKind(r) ?? undefined;
 
               return {
                 id: String(r.id),
@@ -352,7 +321,7 @@ function NavbarInner() {
               APEX<span className="text-amber-500">VAULT</span>
             </span>
             <span className="block text-[10px] text-neutral-400 tracking-widest uppercase">
-              195-Nation Verified Registry
+              Luxury Collection
             </span>
           </div>
         </Link>

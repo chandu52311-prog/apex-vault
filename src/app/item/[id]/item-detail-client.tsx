@@ -269,8 +269,8 @@ function ItemDetailContent() {
         return;
       }
 
-      if (!isSanityConfigured && !supabase) {
-        setErrorMsg('Apex Vault catalog configuration is unavailable. Check the Supabase public URL and anonymous key.');
+      if (!isSanityConfigured) {
+        setErrorMsg('Apex Vault catalog configuration is unavailable. Check the Sanity public project configuration.');
         setLoading(false);
         return;
       }
@@ -283,29 +283,8 @@ function ItemDetailContent() {
       setSelectedColorHex('');
 
       try {
-        let data: Record<string, unknown> | null;
-        if (isSanityConfigured) {
-          const sanityType = tableParam === 'cars'
-            ? 'car'
-            : tableParam === 'bikes'
-              ? 'bike'
-              : tableParam === 'gadgets'
-                ? 'gadget'
-                : tableParam === 'spare-parts'
-                  ? 'sparePart'
-                  : undefined;
-          data = await getSanityItemByIdentifier(id, sanityType);
-        } else {
-          const legacyTable = tableParam === 'spare-parts' ? 'spare_parts' : tableParam!;
-          const { data: row, error } = await supabase!
-            .from(legacyTable)
-            .select('*')
-            .eq('id', id)
-            .abortSignal(controller.signal)
-            .maybeSingle();
-          if (error) throw error;
-          data = row as Record<string, unknown> | null;
-        }
+        const sanityType = tableParam === 'cars' ? 'car' : tableParam === 'bikes' ? 'bike' : tableParam === 'gadgets' ? 'gadget' : tableParam === 'spare-parts' ? 'sparePart' : undefined;
+        const data = await getSanityItemByIdentifier(id, sanityType);
         if (isCancelled) return;
         if (!data) {
           setErrorMsg('Specification not found in Apex Vault Registry.');

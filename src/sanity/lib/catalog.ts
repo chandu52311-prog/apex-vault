@@ -1,10 +1,13 @@
 import { fetchSanity } from './client';
+import { curateCatalog, normalizeRecord } from './quality';
+import { verifiedParts } from '@/data/verifiedParts';
 
 export type SanityCatalogType = 'car' | 'bike' | 'gadget';
 
 const catalogProjection = `{
   "_id": _id,
   "_type": _type,
+  "_updatedAt": _updatedAt,
   "slug": coalesce(slug.current, _id),
   "id": coalesce(slug.current, _id),
   brand,
@@ -84,63 +87,46 @@ const itemProjection = `{
 }`;
 
 export async function getSanityCatalog(type: SanityCatalogType) {
-  return fetchSanity<Record<string, unknown>[]>(
-    `*[_type == $type] | order(brand asc, model_name asc) ${catalogProjection}`,
+  const rows = await fetchSanity<Record<string, unknown>[]>(
+    `*[_type == $type && !(_id in path("drafts.**"))] | order(brand asc, model_name asc) ${catalogProjection}`,
     { type },
   );
+  return curateCatalog(rows, type);
 }
 
 export async function getSanityCatalogItem(
   type: SanityCatalogType,
   id: string,
 ) {
-  return fetchSanity<Record<string, unknown> | null>(
+  const row = await fetchSanity<Record<string, unknown> | null>(
     `*[_type == $type && (_id == $id || slug.current == $id)][0] ${catalogProjection}`,
     { type, id },
   );
+  return row ? normalizeRecord(row, type) : null;
 }
 
 export async function getSanityItemByIdentifier(
   id: string,
   type?: SanityCatalogType | 'sparePart',
-) {
+): Promise<Record<string, unknown> | null> {
+  const knownPart = verifiedParts.find(part => part.id === id);
+  if (knownPart && (!type || type === 'sparePart')) return {...knownPart, slug: knownPart.id};
+  if (type === 'sparePart') return null;
   const typeFilter = type ? '&& _type == $type' : '';
   const params: Record<string, string> = type ? { id, type } : { id };
-  return fetchSanity<Record<string, unknown> | null>(
-    `*[_type in ["car", "bike", "gadget", "sparePart"] && (_id == $id || slug.current == $id) ${typeFilter}][0] ${itemProjection}`,
+  const row = await fetchSanity<Record<string, unknown> | null>(
+    `*[_type in ["car", "bike", "gadget"] && (_id == $id || slug.current == $id) ${typeFilter}][0] ${itemProjection}`,
     params,
   );
+  if (!row) return null;
+  return normalizeRecord(row, row._type as SanityCatalogType);
 }
 
-export async function getSanitySpareParts() {
-  return fetchSanity<Record<string, unknown>[]>(
-    `*[_type == "sparePart"] | order(name asc) {
-      "_id": _id,
-      "id": coalesce(slug.current, _id),
-      "slug": coalesce(slug.current, _id),
-      name,
-      vehicle_system,
-      category,
-      "vehicle_id": compatible_model_slug,
-      compatible_model_slug,
-      description,
-      fitment,
-      price_inr,
-      price_usd,
-      "image_url": image.asset->url,
-      "image_attribution": image.alt,
-      "amazon_affiliate_url": amazon_affiliate_url,
-      "flipkart_affiliate_url": flipkart_affiliate_url,
-      "cj_affiliate_url": cj_affiliate_url
-    }`,
-  );
+export async function getSanitySpareParts(): Promise<Record<string, unknown>[]> {
+  return verifiedParts;
 }
 
 export async function getSanitySitemapEntries() {
-  return fetchSanity<{ slug: string; updatedAt: string }[]>(
-    `*[_type in ["car", "bike", "gadget", "sparePart"]] | order(_updatedAt desc) {
-      "slug": coalesce(slug.current, _id),
-      "updatedAt": _updatedAt
-    }`,
-  );
+  const groups = await Promise.all((['car','bike','gadget'] as const).map(getSanityCatalog));
+  return groups.flat().concat(verifiedParts).map(row => ({slug:String(row.id), updatedAt: typeof row._updatedAt === 'string' ? row._updatedAt : undefined}));
 }

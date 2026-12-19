@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticRoutes,
     ...items.map((item) => ({
       url: `${siteUrl}/item/${encodeURIComponent(item.slug)}`,
-      lastModified: new Date(item.updatedAt),
+      lastModified: item.updatedAt ? new Date(item.updatedAt) : undefined,
     })),
   ];
 }
