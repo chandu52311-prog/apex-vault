@@ -69,7 +69,7 @@ export function normalizeRecord(row: CatalogRecord, kind: CatalogKind): CatalogR
     thumbnail_url: licensed(row) ? row.thumbnail_url : undefined,
     thumbnail_attribution: licensed(row) ? row.thumbnail_attribution : undefined,
   };
-  const photo = photoOverrides[model];
+  const photo = photoOverrides[model] ?? photoOverrides[text(row.brand)+' '+model];
   if(photo && !result.thumbnail_url) {
     [result.thumbnail_url, result.thumbnail_attribution, result.thumbnail_source, result.thumbnail_license] = photo;
   }
