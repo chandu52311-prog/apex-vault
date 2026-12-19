@@ -1,35 +1,4 @@
-import React from 'react';
 import Link from 'next/link';
-
-export default function AboutPage() {
-  return (
-    <main className="min-h-screen bg-black text-neutral-300 px-6 py-12 max-w-4xl mx-auto">
-      <Link href="/" className="text-xs uppercase tracking-widest text-amber-400 hover:underline">
-        &larr; Back to Apex Vault
-      </Link>
-      <h1 className="text-3xl font-black uppercase text-white mt-6 mb-4">About Apex Vault</h1>
-      <p className="text-xs text-neutral-500 mb-8">Verified Supercars, Superbikes &amp; Flagship Hardware</p>
-
-      <section className="space-y-6 text-sm leading-relaxed">
-        <p>
-          Apex Vault is an elite automotive registry and luxury technology curation platform engineered for High Net-Worth Individuals (HNIs), automotive enthusiasts, and tech connoisseurs across 200+ global hubs and 28 Indian states.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-          <div className="border border-white/10 bg-neutral-900/60 p-4 rounded-xl">
-            <h3 className="text-amber-400 font-bold uppercase text-xs mb-2">Live Regional Engine</h3>
-            <p className="text-xs text-neutral-400">Dynamic duty, VAT, and on-road pricing tailored to your city hub.</p>
-          </div>
-          <div className="border border-white/10 bg-neutral-900/60 p-4 rounded-xl">
-            <h3 className="text-amber-400 font-bold uppercase text-xs mb-2">Direct Hub Concierge</h3>
-            <p className="text-xs text-neutral-400">Direct doorstep logistics routed to authorized manufacturer partners.</p>
-          </div>
-          <div className="border border-white/10 bg-neutral-900/60 p-4 rounded-xl">
-            <h3 className="text-amber-400 font-bold uppercase text-xs mb-2">Curated Flagships</h3>
-            <p className="text-xs text-neutral-400">Verified official store deals for top-tier silicon and custom hardware.</p>
-          </div>
-        </div>
-      </section>
-    </main>
-  );
-}
+import Footer from '@/components/Footer';
+export const metadata={title:'About Apex Vault'};
+export default function About(){return <main className="av-site"><article className="av-detail av-guide"><Link href="/">← Apex Vault</Link><h1 className="av-guide-title">About Apex Vault</h1><p className="av-guide-intro">An independent research destination for exceptional automobiles, motorcycles, technology and performance components.</p><section><h2>Our approach</h2><p>We curate distinct models and manufacturer-listed components, link to primary sources and distinguish collector references from current offers. We avoid invented specifications, prices, editions and stock declarations.</p></section><section><h2>Editorial standards</h2><p>Our guides offer original buying and ownership considerations. They are not hands-on reviews unless explicitly described as such. Photographs are attributed where published; unavailable assets are not replaced with unrelated images. Verify specifications and local availability with the authorized seller.</p></section><section><h2>Our business model</h2><p>Advertising and disclosed referral programs may support the site. We do not claim a manufacturer partnership without authorization. See our <Link href="/affiliate-disclosure">commercial disclosure</Link> for more information.</p></section></article><Footer/></main>}

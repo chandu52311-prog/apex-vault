@@ -1,44 +1,4 @@
-import React from 'react';
 import Link from 'next/link';
-
-export default function PrivacyPolicyPage() {
-  return (
-    <main className="min-h-screen bg-black text-neutral-300 px-6 py-12 max-w-4xl mx-auto">
-      <Link href="/" className="text-xs uppercase tracking-widest text-amber-400 hover:underline">
-        &larr; Back to Apex Vault
-      </Link>
-      <h1 className="text-3xl font-black uppercase text-white mt-6 mb-4">Privacy Policy</h1>
-      <p className="text-xs text-neutral-500 mb-8">Effective Date: November 2026</p>
-
-      <section className="space-y-6 text-sm leading-relaxed">
-        <div>
-          <h2 className="text-lg font-bold text-amber-400 uppercase mb-2">1. Information We Collect</h2>
-          <p>
-            When you utilize Apex Vault to request VIP allocation, test drives, or premium luxury quotes, we collect customer contact details including your full name, contact phone number, and delivery city. We do not store sensitive payment card information on our servers.
-          </p>
-        </div>
-
-        <div>
-          <h2 className="text-lg font-bold text-amber-400 uppercase mb-2">2. Cookies &amp; Advertising Partners</h2>
-          <p>
-            Apex Vault uses cookies and local device identifiers to personalize regional pricing, analyze traffic patterns, and deliver verified partner listings. Third-party vendors, including Google AdSense, use cookies (such as the DoubleClick cookie) to serve relevant ads based on prior visits to our site and other internet portals.
-          </p>
-        </div>
-
-        <div>
-          <h2 className="text-lg font-bold text-amber-400 uppercase mb-2">3. Affiliate Disclosure</h2>
-          <p>
-            Some links on this portal are affiliate links (including Amazon Associates, Flipkart Affiliate Network, and verified master dealership programs). If you purchase or finalize booking allocations through these links, Apex Vault may earn an affiliate commission at no extra cost to you.
-          </p>
-        </div>
-
-        <div>
-          <h2 className="text-lg font-bold text-amber-400 uppercase mb-2">4. Data Protection &amp; Security</h2>
-          <p>
-            We implement strict database escrow safeguards via Supabase to protect customer lead allocations against unauthorized access, distribution, or alteration.
-          </p>
-        </div>
-      </section>
-    </main>
-  );
-}
+import Footer from '@/components/Footer';
+export const metadata={title:'Privacy policy | Apex Vault'};
+export default function Privacy(){return <main className="av-site"><article className="av-detail av-guide"><Link href="/">← Apex Vault</Link><h1 className="av-guide-title">Privacy policy</h1><p className="av-disclosure">Updated December 2026</p><section><h2>Site data and preferences</h2><p>Apex Vault is an independent reference catalog. The site saves a market preference on your device. Hosting and image services may receive technical request information, such as IP address and browser information, to deliver and secure pages. We do not request payment details or collect booking information in the catalog.</p></section><section><h2>Advertising and cookies</h2><p>If advertising is activated, third-party advertising services including Google may use cookies, IP addresses, web beacons or similar identifiers to deliver and measure advertising. Where required, advertising will depend on applicable consent choices. Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from partner sites</a> and manage advertising preferences at <a href="https://myadcenter.google.com/">My Ad Center</a>.</p></section><section><h2>External sites and referrals</h2><p>External manufacturer, retailer and affiliate sites have their own privacy practices. Referral links, when enabled and disclosed, may include identifiers used to attribute purchases. We do not process the external transaction.</p></section><section><h2>Manage your preferences</h2><p>You may clear browser site data, block cookies using your browser settings and change your selected market at any time. The catalog remains independent of purchase or booking accounts. Contact details for this site are listed on our <Link href="/contact">contact page</Link>.</p></section></article><Footer/></main>}

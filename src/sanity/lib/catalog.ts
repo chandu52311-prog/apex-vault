@@ -1,5 +1,6 @@
 import { fetchSanity } from './client';
 import { curateCatalog, normalizeRecord } from './quality';
+import { collectorModels } from '@/data/collectorModels';
 import { verifiedParts } from '@/data/verifiedParts';
 
 export type SanityCatalogType = 'car' | 'bike' | 'gadget';
@@ -91,7 +92,9 @@ export async function getSanityCatalog(type: SanityCatalogType) {
     `*[_type == $type && !(_id in path("drafts.**"))] | order(brand asc, model_name asc) ${catalogProjection}`,
     { type },
   );
-  return curateCatalog(rows, type);
+  const models = curateCatalog(rows, type);
+  const extras = collectorModels.filter(x=>x._type===type && !models.some(y=>String(y.brand).toLowerCase()===String(x.brand).toLowerCase() && String(y.model_name).toLowerCase()===String(x.model_name).toLowerCase()));
+  return [...models, ...extras];
 }
 
 export async function getSanityCatalogItem(
@@ -109,6 +112,8 @@ export async function getSanityItemByIdentifier(
   id: string,
   type?: SanityCatalogType | 'sparePart',
 ): Promise<Record<string, unknown> | null> {
+  const extra = collectorModels.find(x=>x.id===id && (!type || x._type===type));
+  if(extra) return extra;
   const knownPart = verifiedParts.find(part => part.id === id);
   if (knownPart && (!type || type === 'sparePart')) return {...knownPart, slug: knownPart.id};
   if (type === 'sparePart') return null;

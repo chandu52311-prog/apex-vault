@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: '/studio',
+      disallow: ['/studio','/api/'],
     },
     sitemap: 'https://www.apex-vault.app/sitemap.xml',
   };

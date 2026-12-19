@@ -85,3 +85,13 @@ body {
 .av-detail-img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#1b1c18}
 @media(max-width:1020px){.av-header{flex-wrap:wrap}.av-nav{order:3;width:100%;justify-content:start;overflow:auto;flex-wrap:nowrap}.av-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.av-hero{min-height:500px}}
 @media(max-width:600px){.av-header{padding:13px 4vw;gap:14px}.av-header>.av-header-link{display:none}.av-nav{gap:18px}.av-hero{min-height:480px}.av-hero-media{inset:0}.av-hero-shade{background:linear-gradient(90deg,#101110e8,#10111070),linear-gradient(0deg,#101110a0,transparent)}.av-hero h1{font-size:62px}.av-hero-content{margin:0 6vw;padding:50px 0}.av-hero-credit{font-size:10px}.av-collection{padding:42px 5vw}.av-grid{grid-template-columns:1fr;gap:15px}.av-section-head{align-items:start}.av-atelier{flex-direction:column;align-items:start}.av-detail-grid{grid-template-columns:1fr}.av-header .av-brand{font-size:15px}}
+.av-market{display:flex;align-items:center;gap:8px;font-size:11px;color:#c8b78e;white-space:nowrap}
+.av-market select{max-width:210px;width:100%;border:1px solid #4b4335;background:#151613;color:#eeeae1;padding:8px 10px;font-size:12px}
+.av-market-panel{border-top:1px solid #35332d;margin:22px 0;padding:18px 0}
+.av-market-panel .av-market{max-width:320px}
+.av-availability{font-size:12px!important;color:#d8c39b!important}
+.av-action-links{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.av-secondary{display:inline-flex;align-items:center;border:1px solid #a18d61;color:#e0c28b;padding:12px 15px;font-size:12px}
+.av-editorial-links{display:flex;gap:20px;flex-wrap:wrap;margin-top:35px;color:#d8c39b;font-size:13px}
+@media(max-width:650px){.av-header{flex-wrap:wrap}.av-market select{max-width:180px}.av-nav{order:3;width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}.av-market-panel .av-market{max-width:100%}}
+.av-guide{max-width:850px}.av-guide-title{font:400 clamp(36px,6vw,65px)/1.1 Georgia,serif;margin:25px 0;color:#f2ecdf}.av-guide-intro{font-size:18px;line-height:1.6;color:#d7d1c3}.av-guide section{padding:24px 0;border-bottom:1px solid #39372f}.av-guide h2{font:400 26px Georgia,serif;color:#e0c28b;margin-bottom:12px}.av-guide section p{line-height:1.8;color:#c1bbae}.av-guide section a{color:#d8c39b;text-decoration:underline}.av-guide li{margin:10px 0}

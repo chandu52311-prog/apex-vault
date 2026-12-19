@@ -1,37 +1,4 @@
-import React from 'react';
 import Link from 'next/link';
-
-export default function TermsPage() {
-  return (
-    <main className="min-h-screen bg-black text-neutral-300 px-6 py-12 max-w-4xl mx-auto">
-      <Link href="/" className="text-xs uppercase tracking-widest text-amber-400 hover:underline">
-        &larr; Back to Apex Vault
-      </Link>
-      <h1 className="text-3xl font-black uppercase text-white mt-6 mb-4">Terms and Conditions</h1>
-      <p className="text-xs text-neutral-500 mb-8">Last Updated: November 2026</p>
-
-      <section className="space-y-6 text-sm leading-relaxed">
-        <div>
-          <h2 className="text-lg font-bold text-amber-400 uppercase mb-2">1. Platform Services</h2>
-          <p>
-            Apex Vault operates as an independent luxury automotive, superbike, and flagship electronics registry. All ex-showroom benchmarks, regional duties, VAT estimates, and on-road figures are calculated for indicative reference and allocation routing.
-          </p>
-        </div>
-
-        <div>
-          <h2 className="text-lg font-bold text-amber-400 uppercase mb-2">2. VIP Booking &amp; Allocation Gateway</h2>
-          <p>
-            Submitting a VIP booking allocation does not constitute a completed legal purchase contract. All automotive door-step deliveries, test drive authorizations, and security armor packages are executed through authorized regional dealership hubs and escrow providers.
-          </p>
-        </div>
-
-        <div>
-          <h2 className="text-lg font-bold text-amber-400 uppercase mb-2">3. External Dealership &amp; Retail Links</h2>
-          <p>
-            Products redirected to external merchant platforms (such as Amazon and Flipkart) are governed by the respective platform’s terms of service, returns, and buyer guarantees.
-          </p>
-        </div>
-      </section>
-    </main>
-  );
-}
+import Footer from '@/components/Footer';
+export const metadata={title:'Terms of use | Apex Vault'};
+export default function Terms(){return <main className="av-site"><article className="av-detail av-guide"><Link href="/">← Apex Vault</Link><h1 className="av-guide-title">Terms of use</h1><section><h2>Reference information</h2><p>This catalog offers research and editorial information, not an inventory or an offer to sell. Specifications and market availability may change. Consult the manufacturer and local authorized seller for current details.</p></section><section><h2>External transactions</h2><p>Purchases, reservations and test drives are arranged with external merchants. Their terms, payments, returns, insurance and eligibility requirements apply. Apex Vault does not take deposits, accept orders or guarantee delivery or availability.</p></section><section><h2>Visual previews and components</h2><p>Illustrative assembly previews are not technical installation instructions. Confirm exact fitment, road approval and professional installation requirements. Official configurator options may vary by model and region.</p></section><section><h2>Commercial links</h2><p>See our <Link href="/affiliate-disclosure">commercial disclosure</Link>. External links do not imply endorsement or partnership.</p></section></article><Footer/></main>}
