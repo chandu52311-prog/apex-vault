@@ -21,7 +21,7 @@ export default function MarketActions({productId,brand,model,kind,category='',ma
  const configurator=vehicle?configurationLink(brand):null;
  return <div className="av-market-panel">
    <MarketControls {...pref}/>
-   <ReferencePrice id={productId} market={market} link/>
+   <ReferencePrice id={productId} market={market} prices={pref.prices} link/>
    <p className="av-availability">{collector?'Collector reference · allocation not verified':'Availability · confirm with authorized seller'}</p>
    <div className="av-action-links">
      {manufacturerUrl&&<a href={manufacturerUrl} target="_blank" rel="noopener noreferrer" className="av-primary">{vehicle?'Official model information':kind==='sparePart'?'Official component details':'Official product information'} ↗</a>}
