@@ -1,7 +1,7 @@
 export const markets = [
  ['US','United States','USD'], ['GB','United Kingdom','GBP'], ['CA','Canada','CAD'], ['AU','Australia','AUD'], ['NZ','New Zealand','NZD'],
  ['DE','Germany','EUR'], ['FR','France','EUR'], ['IT','Italy','EUR'], ['ES','Spain','EUR'], ['NL','Netherlands','EUR'], ['BE','Belgium','EUR'], ['AT','Austria','EUR'], ['CH','Switzerland','CHF'], ['MC','Monaco','EUR'], ['SE','Sweden','SEK'], ['NO','Norway','NOK'], ['DK','Denmark','DKK'], ['FI','Finland','EUR'], ['IE','Ireland','EUR'], ['LU','Luxembourg','EUR'],
- ['JP','Japan','JPY'], ['KR','South Korea','KRW'], ['SG','Singapore','SGD'], ['HK','Hong Kong','HKD'], ['AE','United Arab Emirates','AED'], ['QA','Qatar','QAR'], ['SA','Saudi Arabia','SAR'], ['IN','India','INR'], ['OTHER','Other markets','']
+ ['JP','Japan','JPY'], ['KR','South Korea','KRW'], ['SG','Singapore','SGD'], ['HK','Hong Kong','HKD'], ['AE','United Arab Emirates','AED'], ['QA','Qatar','QAR'], ['SA','Saudi Arabia','SAR'], ['IN','India','INR'], ['KW','Kuwait','KWD'], ['BH','Bahrain','BHD'], ['OM','Oman','OMR'], ['TW','Taiwan','TWD'], ['IL','Israel','ILS'], ['PT','Portugal','EUR'], ['IS','Iceland','ISK'], ['LI','Liechtenstein','CHF'], ['CN','China','CNY'], ['MY','Malaysia','MYR'], ['OTHER','Other markets','']
 ] as const;
 export type MarketCode = typeof markets[number][0];
 export const isMarket = (v: string): v is MarketCode => markets.some(m=>m[0]===v);

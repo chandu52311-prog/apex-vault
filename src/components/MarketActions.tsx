@@ -1,16 +1,18 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect} from 'react';
+import {useMarket,MarketControls,ReferencePrice} from './MarketPreference';
 import {affiliateFor,amazonIndiaSearch} from '@/data/affiliateLinks';
-import {markets,isMarket,dealerLink,configurationLink,officialStore,type MarketCode} from '@/data/markets';
+import {dealerLink,configurationLink,officialStore,type MarketCode} from '@/data/markets';
 
 export function MarketSelector({onChange}:{onChange?:(code:MarketCode)=>void}) {
- const [market,setMarket]=useState<MarketCode>('US');
- useEffect(()=>{try{const v=localStorage.getItem('apex-market')||''; if(isMarket(v)){setMarket(v);onChange?.(v)}}catch{}},[onChange]);
- return <label className="av-market"><span>Market</span><select value={market} onChange={e=>{const v=e.target.value;if(!isMarket(v))return;setMarket(v);onChange?.(v);try{localStorage.setItem('apex-market',v)}catch{}}}>{markets.map(([code,name,currency])=><option key={code} value={code}>{name}{currency?' · '+currency:''}</option>)}</select></label>
+ const pref=useMarket();
+ useEffect(()=>{onChange?.(pref.market)},[pref.market,onChange]);
+ return <MarketControls {...pref}/>
 }
 
 export default function MarketActions({productId,brand,model,kind,category='',manufacturerUrl,collector=false}:{productId:string;brand:string;model:string;kind:string;category?:string;manufacturerUrl:string;collector?:boolean}) {
- const [market,setMarket]=useState<MarketCode>('US');
+ const pref=useMarket();
+ const {market}=pref;
  const vehicle=kind==='car'||kind==='bike';
  const dealer=vehicle?dealerLink(brand,market):null;
  const store=kind==='gadget'?officialStore(brand,market,category):null;
@@ -18,7 +20,8 @@ export default function MarketActions({productId,brand,model,kind,category='',ma
  const amazonSearch=amazonIndiaSearch({market,kind,brand,model,collector});
  const configurator=vehicle?configurationLink(brand):null;
  return <div className="av-market-panel">
-   <MarketSelector onChange={setMarket}/>
+   <MarketControls {...pref}/>
+   <ReferencePrice id={productId} market={market} link/>
    <p className="av-availability">{collector?'Collector reference · allocation not verified':'Availability · confirm with authorized seller'}</p>
    <div className="av-action-links">
      {manufacturerUrl&&<a href={manufacturerUrl} target="_blank" rel="noopener noreferrer" className="av-primary">{vehicle?'Official model information':kind==='sparePart'?'Official component details':'Official product information'} ↗</a>}

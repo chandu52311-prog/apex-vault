@@ -3,67 +3,89 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
-import { MarketSelector } from '@/components/MarketActions';
+import { MarketControls, ReferencePrice, useMarket } from './MarketPreference';
+import { marketInfo, marketPrice, regionalPriority } from '@/data/marketExperience';
 import { type CatalogRecord } from '@/sanity/lib/quality';
 
 const tabs = [
-  {id:'cars', label:'Supercars', heading:'The automotive collection', description:'Exceptional automobiles, from grand tourers to track-focused supercars.'},
-  {id:'bikes', label:'Superbikes', heading:'The motorcycle collection', description:'Precision engineering and uncompromising performance.'},
-  {id:'phones', label:'Flagship phones', heading:'Flagship smartphones', description:'The finest mobile technology and craftsmanship.'},
-  {id:'laptops', label:'Premium laptops', heading:'Performance, refined', description:'Flagship notebooks and mobile workstations.'},
-  {id:'parts', label:'Spare parts', heading:'The performance atelier', description:'Manufacturer-listed components for select performance platforms.'},
+  {id:'cars', label:'Supercars', heading:'The automotive collection', description:'Exceptional automobiles, from grand tourers to track-focused supercars.', line:'The art of motion'},
+  {id:'bikes', label:'Superbikes', heading:'The motorcycle collection', description:'Precision engineering and uncompromising performance.',line:'Pure exhilaration'},
+  {id:'phones', label:'Flagship phones', heading:'Flagship smartphones', description:'The finest mobile technology and craftsmanship.',line:'Innovation in hand'},
+  {id:'laptops', label:'Premium laptops', heading:'Performance, refined', description:'Flagship notebooks and mobile workstations.',line:'Power without compromise'},
+  {id:'parts', label:'Spare parts', heading:'The performance atelier', description:'Manufacturer-listed components for select performance platforms.',line:'Precision in every detail'},
 ] as const;
 export type Tab = typeof tabs[number]['id'];
-const empty = (): Record<Tab,CatalogRecord[]> => ({cars:[],bikes:[],phones:[],laptops:[],parts:[]});
 const val = (x:unknown) => String(x ?? '');
 const name = (item:CatalogRecord) => val(item.model_name || item.name);
 const href = (item:CatalogRecord, category:Tab) => '/item/'+encodeURIComponent(val(item.id))+'?t='+(category==='parts'?'spare-parts':category==='phones'||category==='laptops'?'gadgets':category)+(category==='phones'||category==='laptops'?'&device='+category:'');
 function Photo({item,hero=false}:{item:CatalogRecord;hero?:boolean}) {
-  const [failed,setFailed]=useState(false);
-  const url=val(item.thumbnail_url || item.image_url);
-  return url && !failed ? <img src={url} alt={name(item)} loading={hero?'eager':'lazy'} onError={()=>setFailed(true)} className="av-photo" /> : <div className="av-no-photo"><span>{val(item.brand || item.category || 'Apex Vault')}</span><small>{item._type === 'sparePart' ? 'Manufacturer reference' : 'Photography awaiting verification'}</small></div>;
+ const [failed,setFailed]=useState(false);
+ const url=val(item.thumbnail_url || item.image_url);
+ return url && !failed ? <img src={url} alt={name(item)} loading={hero?'eager':'lazy'} onError={()=>setFailed(true)} className="av-photo" /> : <div className="av-no-photo"><span>{val(item.brand || item.category || 'Apex Vault')}</span><small>{item._type === 'sparePart' ? 'Manufacturer reference' : 'Photography awaiting verification'}</small></div>;
 }
 
 export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:Record<Tab,CatalogRecord[]>;errors:Tab[];initialTab?:Tab}) {
-  const loading=false;
-  const [tab,setTab]=useState<Tab>(initialTab);
-  const [query,setQuery]=useState('');
-  const [brand,setBrand]=useState('all');
-  const [limit,setLimit]=useState(12);
-  useEffect(()=>{setTab(initialTab);setQuery('');setBrand('all');setLimit(12)},[initialTab]);
-  const active=tabs.find(t=>t.id===tab)!;
-  const brands=useMemo(()=>[...new Set(catalog[tab].map(i=>val(i.brand || i.vehicle_system)).filter(Boolean))].sort(),[catalog,tab]);
-  const filtered=useMemo(()=>catalog[tab].filter(i=>(brand==='all'||val(i.brand||i.vehicle_system)===brand)&&[i.brand,name(i),i.category,i.fitment].join(' ').toLowerCase().includes(query.trim().toLowerCase())),[catalog,tab,query,brand]);
-  const featured=catalog.cars.find(i=>val(i.model_name).includes('Revuelto')&&i.thumbnail_url) || catalog.cars.find(i=>i.thumbnail_url);
-  function select(t:Tab){setTab(t);setBrand('all');setQuery('');setLimit(12);window.history.replaceState(null,'','/collections/'+t);}
-  return <main className="av-site">
-    <header className="av-header">
-      <Link href="/" className="av-brand"><span className="av-mark">A</span><span>APEX <strong>VAULT</strong><small>Luxury collection</small></span></Link>
-      <nav className="av-nav" aria-label="Collections">{tabs.map(t=><button key={t.id} onClick={()=>select(t.id)} aria-pressed={tab===t.id}>{t.label}</button>)}</nav>
-      <MarketSelector/>
-    </header>
-    <section className="av-hero">
-      {featured&&<div className="av-hero-media"><Photo key={val(featured.id)} item={featured} hero/></div>}
-      <div className="av-hero-shade"/>
-      <div className="av-hero-content"><p className="av-kicker"><span/> The Apex Vault collection</p>
-        <h1>Extraordinary.<br/><em>By design.</em></h1>
-        <p>Discover exceptional cars, motorcycles, flagship technology and performance components in one curated collection.</p>
-        <a href="#collection" className="av-primary">Explore the collection <span>↓</span></a>
-      </div>
-      {featured&&<Link href={href(featured,'cars')} className="av-hero-credit">{val(featured.brand)} {name(featured)} <span>↗</span></Link>}
-    </section>
-    <section id="collection" className="av-collection">
-      <div className="av-section-head"><div><p className="av-kicker"><span/> Collections</p><h2>{active.heading}</h2><p>{active.description}</p></div><span className="av-count">{loading?'Loading':filtered.length+' '+(tab==='parts'?(filtered.length===1?'part':'parts'):(filtered.length===1?'model':'models'))}</span></div>
-      <div className="av-tabs" aria-label="Choose collection">{tabs.map(t=><button key={t.id} onClick={()=>select(t.id)} aria-pressed={tab===t.id}>{t.label}<span>{catalog[t.id].length}</span></button>)}</div>
-      <div className="av-filters"><input value={query} onChange={e=>{setQuery(e.target.value);setLimit(12)}} aria-label={'Search '+active.label} placeholder={'Search '+active.label.toLowerCase()+'…'}/><select aria-label="Filter by manufacturer" value={brand} onChange={e=>{setBrand(e.target.value);setLimit(12)}}><option value="all">All {tab==='parts'?'platforms':'manufacturers'}</option>{brands.map(b=><option key={b} value={b}>{b}</option>)}</select></div>
-      {loading?<div className="av-status" role="status">Loading the collection…</div>:errors.includes(tab)?<div className="av-status" role="alert">This collection is temporarily unavailable. Please reload to try again.</div>:filtered.length===0?<div className="av-status">No matching models. Try another search or manufacturer.</div>:<div className="av-grid">{filtered.slice(0,limit).map(item=><Link prefetch={false} href={href(item,tab)} key={val(item.id)} className="av-card">
-        <div className="av-card-media"><Photo key={val(item.id)} item={item}/></div>
-        <div className="av-card-body"><p className="av-kicker">{val(item.brand || item.category)}</p><h3>{name(item)}</h3><p>{tab==='parts'?val(item.fitment):val(item.tier || item.category || active.label)}</p><div className="av-card-footer"><span>{tab==='parts'?'Manufacturer details':item.collector?'Collector reference':'Model overview'}</span><span>↗</span></div></div>
-      </Link>)}</div>}
-      {filtered.length>limit&&<button className="av-more" onClick={()=>setLimit(l=>l+12)}>Show more models</button>}
-      {tab==='parts'&&<div className="av-atelier"><div><p className="av-kicker">Interactive studio</p><h3>Configure a performance platform.</h3><p>Explore manufacturer-listed components in an illustrative assembly view. Confirm fitment and road approval before purchasing or installing.</p></div><div className="av-atelier-links"><Link href="/assembly/porsche-911-gt3-rs">Porsche 911 GT3 RS ↗</Link><Link href="/assembly/ducati-panigale-v4-r">Ducati Panigale V4 R ↗</Link></div></div>}
-      <div className="av-editorial-links" aria-label="Collection pages">{tabs.map(t=><Link key={t.id} href={'/collections/'+t.id}>{t.label}</Link>)}<Link href="/guides">Luxury buying guides ↗</Link><Link href="/affiliate-disclosure">Commercial disclosure ↗</Link></div><p className="av-disclosure">Apex Vault is a model reference catalog, not a dealer. Prices, availability, configurations and vehicle fitment must be confirmed with the manufacturer or authorized dealer.</p>
-    </section>
-    <Footer/>
-  </main>
+ const [tab,setTab]=useState<Tab>(initialTab);
+ const [query,setQuery]=useState('');
+ const [brand,setBrand]=useState('all');
+ const [sort,setSort]=useState('regional');
+ const [limit,setLimit]=useState(12);
+ const [saved,setSaved]=useState<string[]>([]);
+ const [onlySaved,setOnlySaved]=useState(false);
+ const pref=useMarket();
+ const {market,city}=pref;
+ const marketName=marketInfo(market)[1];
+ useEffect(()=>{setTab(initialTab);setQuery('');setBrand('all');setLimit(12)},[initialTab]);
+ useEffect(()=>{try{const v=JSON.parse(localStorage.getItem('apex-saved')||'[]');if(Array.isArray(v))setSaved(v.filter(x=>typeof x==='string'))}catch{}},[]);
+ const active=tabs.find(t=>t.id===tab)!;
+ const brands=useMemo(()=>[...new Set(catalog[tab].map(i=>val(i.brand || i.vehicle_system)).filter(Boolean))].sort(),[catalog,tab]);
+ const filtered=useMemo(()=>{
+  const list=catalog[tab].filter(i=>(!onlySaved||saved.includes(val(i.id)))&&(brand==='all'||val(i.brand||i.vehicle_system)===brand)&&[i.brand,name(i),i.category,i.fitment].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const priority=(i:CatalogRecord)=>regionalPriority(val(i.id),val(i.brand),market,val(i.category));
+  if(sort==='low'||sort==='high')return list.sort((a,b)=>{const ap=marketPrice(val(a.id),market)?.amount,bp=marketPrice(val(b.id),market)?.amount;if(ap==null)return bp==null?0:1;if(bp==null)return -1;return sort==='low'?ap-bp:bp-ap});
+  if(sort==='name')return list.sort((a,b)=>(val(a.brand)+' '+name(a)).localeCompare(val(b.brand)+' '+name(b)));
+  return list.sort((a,b)=>priority(b)-priority(a)||Number(Boolean(b.thumbnail_url))-Number(Boolean(a.thumbnail_url)));
+ },[catalog,tab,query,brand,market,sort,onlySaved,saved]);
+ const featured=catalog[tab].find(i=>tab==='cars'&&val(i.model_name).includes('Revuelto')&&i.thumbnail_url)||catalog[tab].find(i=>i.thumbnail_url)||catalog.cars.find(i=>i.thumbnail_url);
+ const heroCategory=catalog[tab].includes(featured!)?tab:'cars';
+ function select(t:Tab,scroll=false){setTab(t);setBrand('all');setQuery('');setLimit(12);setOnlySaved(false);window.history.replaceState(null,'','/collections/'+t);if(scroll)document.getElementById('collection')?.scrollIntoView({behavior:'smooth'});}
+ function toggleSave(id:string){const next=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];setSaved(next);try{localStorage.setItem('apex-saved',JSON.stringify(next))}catch{}}
+ const total=Object.values(catalog).reduce((sum,items)=>sum+items.length,0);
+ return <main className="av-site av-vault-home">
+  <header className="av-header">
+   <Link href="/" className="av-brand"><span className="av-mark">A</span><span>APEX <strong>VAULT</strong><small>Global luxury discovery</small></span></Link>
+   <nav className="av-nav" aria-label="Collections">{tabs.map(t=><button key={t.id} onClick={()=>select(t.id,true)} aria-pressed={tab===t.id}>{t.label}</button>)}</nav>
+   <a className="av-header-link av-region-jump" href="#market">◎ {market==='OTHER'?'Global market':marketName} · {marketInfo(market)[2]||'USD'} <span>⌄</span></a>
+  </header>
+  <section className="av-hero">
+   {featured&&<div className="av-hero-media"><Photo key={val(featured.id)} item={featured} hero/></div>}
+   <div className="av-hero-shade"/>
+   <div className="av-hero-content"><p className="av-kicker"><span/> The world of Apex Vault</p>
+    <h1>Beyond<br/><em>ordinary.</em></h1>
+    <p>Exceptional machines. Extraordinary technology. Discover the world's most coveted models, in your market.</p>
+    <a href="#collection" className="av-primary">Explore the collection <span>↓</span></a>
+    <div className="av-hero-stats"><span><strong>{total}</strong> curated references</span><span><strong>{tabs.length}</strong> collections</span></div>
+   </div>
+   {featured&&<Link href={href(featured,heroCategory)} className="av-hero-credit">{val(featured.brand)} {name(featured)} <span>↗</span></Link>}
+  </section>
+  <section className="av-market-strip" id="market"><div><p className="av-kicker">Your market</p><h2>{city?city+', ':''}{market==='OTHER'?'Explore globally':marketName}</h2><p>Regional references first. Change your market anytime.</p></div><MarketControls {...pref}/></section>
+  <section className="av-showcase" aria-label="Explore all collections"><div className="av-showcase-heading"><h2>Find your next obsession.</h2><Link href="/guides">The buying guides ↗</Link></div><div className="av-showcase-grid">{tabs.map(t=>{
+   const picture=catalog[t.id].find(i=>i.thumbnail_url)||catalog[t.id][0];
+   return <button key={t.id} className="av-showcase-card" onClick={()=>select(t.id,true)} aria-pressed={tab===t.id}>{picture&&<Photo key={val(picture.id)} item={picture}/>}<div className="av-showcase-overlay"><span>{t.line}</span><strong>{t.label}</strong><small>{catalog[t.id].length} references <span>↗</span></small></div></button>
+  })}</div></section>
+  <section id="collection" className="av-collection">
+   <div className="av-section-head"><div><p className="av-kicker"><span/> Explore the vault</p><h2>{active.heading}</h2><p>{active.description}</p></div><span className="av-count">{filtered.length} {tab==='parts'?'parts':'models'}</span></div>
+   <div className="av-tabs" aria-label="Choose collection">{tabs.map(t=><button key={t.id} onClick={()=>select(t.id)} aria-pressed={tab===t.id}>{t.label}<span>{catalog[t.id].length}</span></button>)}</div>
+   <div className="av-filters"><input value={query} onChange={e=>{setQuery(e.target.value);setLimit(12)}} aria-label={'Search '+active.label} placeholder={'Search '+active.label.toLowerCase()+'…'}/><select aria-label="Filter by manufacturer" value={brand} onChange={e=>{setBrand(e.target.value);setLimit(12)}}><option value="all">All {tab==='parts'?'platforms':'manufacturers'}</option>{brands.map(b=><option key={b} value={b}>{b}</option>)}</select><select aria-label="Sort models" value={sort} onChange={e=>{setSort(e.target.value);setLimit(12)}}><option value="regional">My market first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option></select><button className="av-save-filter" aria-pressed={onlySaved} onClick={()=>{setOnlySaved(!onlySaved);setLimit(12)}}>♡ Saved ({saved.length})</button></div>
+   <p className="av-market-note">Prices are dated manufacturer references or approximate currency conversions, not live quotes. City-level stock is not verified.</p>
+   {errors.includes(tab)?<div className="av-status" role="alert">This collection is temporarily unavailable. Please reload to try again.</div>:filtered.length===0?<div className="av-status">No matching models. Try another search or manufacturer.</div>:<div className="av-grid">{filtered.slice(0,limit).map(item=>{
+    const id=val(item.id);const priority=regionalPriority(id,val(item.brand),market,val(item.category));
+    return <article key={id} className="av-card"><button className="av-save" aria-label={(saved.includes(id)?'Remove from saved: ':'Save ')+name(item)} aria-pressed={saved.includes(id)} onClick={()=>toggleSave(id)}>{saved.includes(id)?'♥':'♡'}</button><Link prefetch={false} href={href(item,tab)}><div className="av-card-media"><Photo key={id} item={item}/></div><div className="av-card-body"><p className="av-kicker">{val(item.brand || item.category)}</p><h3>{name(item)}</h3><p>{tab==='parts'?val(item.fitment):val(item.tier || item.category || active.label)}</p><ReferencePrice id={id} market={market}/><div className="av-card-footer"><span>{priority?'Regional reference · check stock':item.collector?'Collector · allocation unverified':'View model & official seller'}</span><span>↗</span></div></div></Link></article>
+   })}</div>}
+   {filtered.length>limit&&<button className="av-more" onClick={()=>setLimit(l=>l+12)}>Show more models</button>}
+   {tab==='parts'&&<div className="av-atelier"><div><p className="av-kicker">Interactive studio</p><h3>Configure a performance platform.</h3><p>Explore manufacturer-listed components in an illustrative assembly view. Confirm fitment and road approval before purchasing or installing.</p></div><div className="av-atelier-links"><Link href="/assembly/porsche-911-gt3-rs">Porsche 911 GT3 RS ↗</Link><Link href="/assembly/ducati-panigale-v4-r">Ducati Panigale V4 R ↗</Link></div></div>}
+   <div className="av-editorial-links" aria-label="Collection pages">{tabs.map(t=><Link key={t.id} href={'/collections/'+t.id}>{t.label}</Link>)}<Link href="/guides">Luxury buying guides ↗</Link><Link href="/affiliate-disclosure">Commercial disclosure ↗</Link></div><p className="av-disclosure">Apex Vault is a model reference catalog, not a dealer. Prices, availability, configurations and vehicle fitment must be confirmed with the manufacturer or authorized dealer.</p>
+  </section>
+  <Footer/>
+ </main>
 }
