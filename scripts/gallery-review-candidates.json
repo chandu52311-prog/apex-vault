@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "status": "source_metadata_reviewed_only",
+  "notes": "Do not publish directly. Verify actual bytes, SHA-256, perceptual deduplication, exact model/year, distinct view, and licensing; do not assign any color without independent evidence. No Sanity writes performed.",
+  "candidates": [
+    {
+      "brand": "Porsche",
+      "model": "911 GT3 RS (992)",
+      "angle": "rear",
+      "artist": "MrWalkr",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2023_Porsche_911_GT3_RS_Rear_HCC23.jpg",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/2023_Porsche_911_GT3_RS_Rear_HCC23.jpg/1280px-2023_Porsche_911_GT3_RS_Rear_HCC23.jpg",
+      "originalWidth": 3259,
+      "originalHeight": 1874,
+      "status": "pending_binary_visual_review"
+    },
+    {
+      "brand": "Porsche",
+      "model": "911 GT3 RS (992)",
+      "angle": "angle pending visual review",
+      "artist": "Charles from Port Chester, New York",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_(992%2C_2023)_(52873974299).jpg",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Porsche_911_GT3_RS_%28992%2C_2023%29_%2852873974299%29.jpg/1280px-Porsche_911_GT3_RS_%28992%2C_2023%29_%2852873974299%29.jpg",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "status": "pending_binary_visual_review"
+    },
+    {
+      "brand": "Porsche",
+      "model": "911 GT3 RS (992)",
+      "angle": "angle pending visual review",
+      "artist": "Charles from Port Chester, New York",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_(992%2C_2023)_(53619769199).jpg",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Porsche_911_GT3_RS_%28992%2C_2023%29_%2853619769199%29.jpg/1280px-Porsche_911_GT3_RS_%28992%2C_2023%29_%2853619769199%29.jpg",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "status": "pending_binary_visual_review"
+    },
+    {
+      "brand": "Kawasaki",
+      "model": "Ninja H2R",
+      "angle": "right side",
+      "artist": "Dennis Bratland",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kawasaki_Ninja_H2R_right.JPG",
+      "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Kawasaki_Ninja_H2R_right.JPG/1280px-Kawasaki_Ninja_H2R_right.JPG",
+      "originalWidth": 2469,
+      "originalHeight": 1464,
+      "status": "pending_binary_visual_review"
+    },
+    {
+      "brand": "Kawasaki",
+      "model": "Ninja H2R",
+      "angle": "exposed left rear",
+      "artist": "Dennis Bratland",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kawasaki_Ninja_H2R_exposed_left_rear.JPG",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Kawasaki_Ninja_H2R_exposed_left_rear.JPG/1280px-Kawasaki_Ninja_H2R_exposed_left_rear.JPG",
+      "originalWidth": 2936,
+      "originalHeight": 1936,
+      "status": "pending_binary_visual_review"
+    }
+  ]
+}
