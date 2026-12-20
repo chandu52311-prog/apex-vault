@@ -1,5 +1,5 @@
 import { fetchSanity } from './client';
-import { curateCatalog, normalizeRecord } from './quality';
+import { curateCatalog, normalizeRecord, applyVerifiedPhoto } from './quality';
 import { collectorModels } from '@/data/collectorModels';
 import { verifiedParts } from '@/data/verifiedParts';
 
@@ -94,7 +94,7 @@ export async function getSanityCatalog(type: SanityCatalogType) {
   );
   const models = curateCatalog(rows, type);
   const extras = collectorModels.filter(x=>x._type===type && !models.some(y=>String(y.brand).toLowerCase()===String(x.brand).toLowerCase() && String(y.model_name).toLowerCase()===String(x.model_name).toLowerCase()));
-  return [...models, ...extras];
+  return [...models, ...extras.map(row=>applyVerifiedPhoto(row,type))];
 }
 
 export async function getSanityCatalogItem(
@@ -113,7 +113,7 @@ export async function getSanityItemByIdentifier(
   type?: SanityCatalogType | 'sparePart',
 ): Promise<Record<string, unknown> | null> {
   const extra = collectorModels.find(x=>x.id===id && (!type || x._type===type));
-  if(extra) return extra;
+  if(extra) return applyVerifiedPhoto(extra, extra._type as SanityCatalogType);
   const knownPart = verifiedParts.find(part => part.id === id);
   if (knownPart && (!type || type === 'sparePart')) return {...knownPart, slug: knownPart.id};
   if (type === 'sparePart') return null;

@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { curateCatalog, deviceKind } from '../src/sanity/lib/quality.ts';
 test('synthetic car variants collapse and fake prices are withheld',()=>{
-  const cars=curateCatalog(['Base Spec','Track Edition','Carbon Package'].map((suffix,i)=>({id:String(i),brand:'Porsche',model_name:'Porsche 911 GT3 RS '+suffix,_type:'car',base_price_inr:123,thumbnail_url:'https://fake.example/photo',thumbnail_attribution:'Generated image'})), 'car');
+  const cars=curateCatalog(['Base Spec','Track Edition','Carbon Package'].map((suffix,i)=>({id:String(i),brand:'Porsche',model_name:'Porsche 918 Spyder '+suffix,_type:'car',base_price_inr:123,thumbnail_url:'https://fake.example/photo',thumbnail_attribution:'Generated image'})), 'car');
   assert.equal(cars.length,1);
-  assert.equal(cars[0].model_name,'Porsche 911 GT3 RS');
+  assert.equal(cars[0].model_name,'Porsche 918 Spyder');
   assert.equal(cars[0].base_price_inr,undefined);
   assert.equal(cars[0].thumbnail_url,undefined);
 });
@@ -17,4 +17,12 @@ test('phone and laptop remain distinct and unverified variant names are cleaned'
   assert.equal(models.filter(r=>deviceKind(r)==='phones').length,1);
   assert.equal(models.filter(r=>deviceKind(r)==='laptops').length,1);
   assert.ok(models.some(r=>r.model_name==='Apple iPhone 16 Pro Max'));
+});
+test('incorrect neighboring trim photographs are withheld',()=>{
+ const row=curateCatalog([{id:'1',brand:'MV Agusta',model_name:'Brutale 1000 RR Base Spec',thumbnail_url:'https://example.com/989R.jpg',thumbnail_attribution:'CC BY 4.0'}],'bike')[0];
+ assert.notEqual(row.thumbnail_url,'https://example.com/989R.jpg');
+});
+test('unverified special edition has no substitute photo',()=>{
+ const row=curateCatalog([{id:'1',brand:'Indian',model_name:'Challenger Elite Base Spec',thumbnail_url:'https://example.com/darkhorse.jpg',thumbnail_attribution:'CC BY 4.0'}],'bike')[0];
+ assert.equal(row.thumbnail_url,undefined);
 });

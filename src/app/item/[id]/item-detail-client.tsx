@@ -55,6 +55,8 @@ interface ProductItem {
   price_inr?: number;
   thumbnail_url: string;
   thumbnail_attribution?: string;
+  thumbnail_source?: string;
+  thumbnail_license?: string;
   image_attribution?: string;
   gallery?: string[];
   gallery_attributions?: string[];
@@ -332,6 +334,8 @@ function ItemDetailContent() {
           retail_price: optionalNumber(data.retail_price),
           thumbnail_url: (optionalString(data.thumbnail_url) ?? optionalString(data.image_url))?.trim() ?? '',
           thumbnail_attribution: optionalString(data.thumbnail_attribution),
+          thumbnail_source: optionalString(data.thumbnail_source),
+          thumbnail_license: optionalString(data.thumbnail_license),
           image_attribution: optionalString(data.image_attribution),
           gallery: parseImageList(data.gallery),
           gallery_attributions: parseImageList(data.gallery_attributions),
@@ -690,6 +694,12 @@ function ItemDetailContent() {
                 </p>
               </div>
             </div>
+
+            {activeImage === product.thumbnail_url && product.thumbnail_attribution && <p className="text-xs text-neutral-400">
+              Photo: {product.thumbnail_attribution}{' '}
+              {isValidPartnerUrl(product.thumbnail_source) && <a className="underline" href={product.thumbnail_source} target="_blank" rel="noopener noreferrer">Source</a>}{' '}
+              {isValidPartnerUrl(product.thumbnail_license) && <a className="underline" href={product.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a>}
+            </p>}
 
             {product.colors && product.colors.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/5 bg-neutral-900/50 p-4">

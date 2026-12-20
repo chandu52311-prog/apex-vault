@@ -53,13 +53,197 @@ const photoOverrides: Record<string, [string,string,string,string]> = {
   'Apple MacBook Pro 16 (M4 family)': ['https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/MacBook_Pro_%2816-inch%2C_M4_Pro%2C_Silver%29.jpg/960px-MacBook_Pro_%2816-inch%2C_M4_Pro%2C_Silver%29.jpg','AzureSaturn · CC0 · M4 Pro pictured','https://commons.wikimedia.org/wiki/File:MacBook_Pro_(16-inch,_M4_Pro,_Silver).jpg','https://creativecommons.org/publicdomain/zero/1.0/'],
   'OnePlus Open': ['https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/OnePlus_Open.jpg/960px-OnePlus_Open.jpg','Miyako Fujimiya · CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:OnePlus_Open.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
 };
+const verifiedPhotos: Record<string,[string,string,string,string]> = {
+  "ferrari sf90 stradale": [
+    "/catalog-photos/ferrari-sf90-stradale.webp",
+    "Calreyn88 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Ferrari_SF90_Stradale_1.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "ferrari 296 gtb": [
+    "/catalog-photos/ferrari-296-gtb.webp",
+    "MrWalkr · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Ferrari_296_GTB.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "lamborghini revuelto": [
+    "/catalog-photos/lamborghini-revuelto.webp",
+    "Charles from Port Chester, New York · CC BY 2.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Lamborghini_Revuelto_(2024)_(53622083054).jpg",
+    "https://creativecommons.org/licenses/by/2.0"
+  ],
+  "lamborghini huracan sto": [
+    "/catalog-photos/lamborghini-huracan-sto.webp",
+    "Mathious Ier · CC0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Hurac%C3%A1n_STO.jpg",
+    "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  ],
+  "mclaren 750s coupe": [
+    "/catalog-photos/mclaren-750s-coupe.webp",
+    "Calreyn88 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:McLaren_750S_2024.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "porsche 911 gt3 rs": [
+    "/catalog-photos/porsche-911-gt3-rs.webp",
+    "Calreyn88 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_992_1.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "porsche 911 turbo s": [
+    "/catalog-photos/porsche-911-turbo-s.webp",
+    "Calreyn88 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:2024_Porsche_911_992_Turbo_S_(13270).jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "rolls-royce spectre": [
+    "/catalog-photos/rolls-royce-spectre.webp",
+    "Maxhdtenda · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Rolls-Royce_Spectre_IMG01.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "aston martin vantage f1 edition": [
+    "/catalog-photos/aston-martin-vantage-f1-edition.webp",
+    "Alexander Migl · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Aston_Martin_Vantage_F1_Edition_1X7A6307.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "bentley continental gt speed": [
+    "/catalog-photos/bentley-continental-gt-speed.webp",
+    "Clemens Vasters from Viersen, Germany, Germany · CC BY 2.0 · Earlier generation pictured · resized",
+    "https://commons.wikimedia.org/wiki/File:Bentley_Continental_GT_Speed_(52576088081).jpg",
+    "https://creativecommons.org/licenses/by/2.0"
+  ],
+  "bugatti tourbillon": [
+    "/catalog-photos/bugatti-tourbillon.webp",
+    "MrWalkr · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Bugatti_Tourbillon.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "pagani utopia roadster": [
+    "/catalog-photos/pagani-utopia-roadster.webp",
+    "Matti Blume · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Pagani_Utopia_Roadster,_Auto_2024,_Zurich_(PANA1014).jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0/deed.en"
+  ],
+  "rimac nevera": [
+    "/catalog-photos/rimac-nevera.webp",
+    "MrWalkr · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:2021_Rimac_Nevera.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "rimac nevera r": [
+    "/catalog-photos/rimac-nevera-r.webp",
+    "Alexander-93 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Rimac_Nevera_R_Auto_Zuerich_2024_DSC_6340.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "koenigsegg jesko absolut": [
+    "/catalog-photos/koenigsegg-jesko-absolut.webp",
+    "Calreyn88 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:2023_Koenigsegg_Jesko_Absolut.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "koenigsegg gemera": [
+    "/catalog-photos/koenigsegg-gemera.webp",
+    "Calreyn88 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Koenigsegg_Gemera_2025.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "ducati panigale v4 r": [
+    "/catalog-photos/ducati-panigale-v4-r.webp",
+    "Cjp24 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Ducati_Panigale_V4_R_(2).jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "bmw m 1000 rr": [
+    "/catalog-photos/bmw-m-1000-rr.webp",
+    "802xr · CC BY 4.0 · 2027 model pictured · resized",
+    "https://commons.wikimedia.org/wiki/File:BMW_M_1000_RR_2027.jpg",
+    "https://creativecommons.org/licenses/by/4.0"
+  ],
+  "kawasaki ninja h2r": [
+    "/catalog-photos/kawasaki-ninja-h2r.webp",
+    "Dennis Bratland · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Kawasaki_Ninja_H2R_front.JPG",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "yamaha yzf-r1m": [
+    "/catalog-photos/yamaha-yzf-r1m.webp",
+    "PekePON · CC BY-SA 4.0 · 2015 model pictured · resized",
+    "https://commons.wikimedia.org/wiki/File:YAMAHA_YZF-R1M_at_the_Tokyo_Motor_Show_2015.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "honda cbr1000rr-r fireblade sp": [
+    "/catalog-photos/honda-cbr1000rr-r-fireblade-sp.webp",
+    "802xr · CC BY 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Honda_CBR1000RR-R_Fireblade_SP.jpg",
+    "https://creativecommons.org/licenses/by/4.0"
+  ],
+  "mv agusta brutale 1000 rr": [
+    "/catalog-photos/mv-agusta-brutale-1000-rr.webp",
+    "Mr.choppers · CC BY-SA 4.0 · Nürburgring edition pictured · resized",
+    "https://commons.wikimedia.org/wiki/File:2022_MV_Agusta_Brutale_1000_RR_N%C3%BCrburgring,_front_right.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "ducati panigale v4 tricolore": [
+    "/catalog-photos/ducati-panigale-v4-tricolore.webp",
+    "Alexandre Prevot from Nancy, France · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Ducati_Panigale_V4_Tricolore_(55031345327).jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "xiaomi 15 ultra": [
+    "/catalog-photos/xiaomi-15-ultra.webp",
+    "Andreas Fuchs/Weber Shandwick · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Xiaomi_15_Ultra.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "sony xperia 1 vi": [
+    "/catalog-photos/sony-xperia-1-vi.webp",
+    "Tc117-1 · CC BY-SA 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Xperia1VI-01.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0"
+  ],
+  "vivo x200 pro": [
+    "/catalog-photos/vivo-x200-pro.webp",
+    "X-SHLIED · CC BY 4.0 · resized",
+    "https://commons.wikimedia.org/wiki/File:Vivo_X200_Pro_blue.png",
+    "https://creativecommons.org/licenses/by/4.0"
+  ]
+};
+// Explicit model identity only. Do not match neighboring trims or substitute generic photographs.
+const withheldVehiclePhotos = new Set([
+  'aprilia rsv4 factory 1100', 'ducati streetfighter v4 sp2', 'indian challenger elite',
+  'triumph rocket 3 storm r', 'ducati panigale v4 tricolore italia',
+]);
+function photoKey(row: CatalogRecord): string {
+  const brand = text(row.brand);
+  const model = text(row.model_name);
+  return (model.toLowerCase().startsWith(brand.toLowerCase()+' ') ? model : brand+' '+model)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+}
+export function applyVerifiedPhoto(row: CatalogRecord, kind: CatalogKind): CatalogRecord {
+  const key = photoKey(row);
+  const photo = verifiedPhotos[key];
+  if (photo) {
+    const [thumbnail_url,thumbnail_attribution,thumbnail_source,thumbnail_license] = photo;
+    // A verified single photograph is not a 360-degree sequence or a confirmed color option.
+    return {...row,thumbnail_url,thumbnail_attribution,thumbnail_source,thumbnail_license,
+      image_url:thumbnail_url,image_attribution:thumbnail_attribution,gallery:[],gallery_attributions:[],colors:[]};
+  }
+  if (kind !== 'gadget' && withheldVehiclePhotos.has(key)) {
+    return {...row,thumbnail_url:undefined,thumbnail_attribution:undefined,thumbnail_source:undefined,
+      thumbnail_license:undefined,image_url:undefined,image_attribution:undefined,gallery:[],gallery_attributions:[],colors:[]};
+  }
+  return row;
+}
 function licensed(row: CatalogRecord): boolean {
   return /^https:\/\//.test(text(row.thumbnail_url)) && /(?:CC BY|CC0|public domain|creativecommons\.org)/i.test(text(row.thumbnail_attribution));
 }
 export function normalizeRecord(row: CatalogRecord, kind: CatalogKind): CatalogRecord {
   const model = modelName(row, kind);
   const generated = model !== text(row.model_name);
-  if (!generated) return row;
+  if (!generated) return applyVerifiedPhoto(row,kind);
   // The retired bulk seeder invented editions, incremented prices and synthetic finishes.
   // Retain the original ID for navigation; expose only a model reference and credited photo.
   const result: CatalogRecord = {
@@ -73,7 +257,7 @@ export function normalizeRecord(row: CatalogRecord, kind: CatalogKind): CatalogR
   if(photo && !result.thumbnail_url) {
     [result.thumbnail_url, result.thumbnail_attribution, result.thumbnail_source, result.thumbnail_license] = photo;
   }
-  return result;
+  return applyVerifiedPhoto(result,kind);
 }
 export function curateCatalog(rows: CatalogRecord[], kind: CatalogKind): CatalogRecord[] {
   const best = new Map<string, { row: CatalogRecord; rank: number }>();
