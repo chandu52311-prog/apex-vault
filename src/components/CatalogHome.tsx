@@ -53,7 +53,7 @@ export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:
  const total=Object.values(catalog).reduce((sum,items)=>sum+items.length,0);
  return <main className="av-site av-vault-home">
   <header className="av-header">
-   <Link href="/" className="av-brand"><span className="av-mark">A</span><span>APEX <strong>VAULT</strong><small>Global luxury discovery</small></span></Link>
+   <Link href="/" className="av-brand"><img className="av-mark" src="/apex-vault-logo.png" alt="" width={72} height={72} /><span>APEX <strong>VAULT</strong><small>Global luxury discovery</small></span></Link>
    <nav className="av-nav" aria-label="Collections">{tabs.map(t=><button key={t.id} onClick={()=>select(t.id,true)} aria-pressed={tab===t.id}>{t.label}</button>)}</nav>
    <a className="av-header-link av-region-jump" href="#market">◎ {market==='OTHER'?'Global market':marketName} · {marketInfo(market)[2]||'USD'} <span>⌄</span></a>
   </header>

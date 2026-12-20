@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   },
   title: 'Apex Vault | Luxury Cars, Motorcycles & Flagship Technology',
   metadataBase: new URL('https://www.apex-vault.app'),
+  icons: { icon: { url: '/apex-vault-logo.png', type: 'image/png', sizes: '384x384' }, apple: '/apex-vault-logo.png' },
   description: 'Independent luxury product catalog and original buying guides, with official manufacturer references.',
 };
 

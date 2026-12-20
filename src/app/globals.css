@@ -24,7 +24,7 @@ body {
 .av-brand{display:flex;gap:12px;align-items:center;white-space:nowrap;font-size:17px;letter-spacing:.16em;font-weight:400;}
 .av-brand strong{color:#b9a16b;font-weight:400}
 .av-brand small{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.21em;color:#a09a8b;margin-top:4px}
-.av-mark{width:37px;height:37px;display:grid;place-items:center;border:1px solid #ac9461;color:#c0a774;font:28px Georgia,serif;}
+.av-mark{width:clamp(56px,5.5vw,72px);height:auto;aspect-ratio:1;display:block;object-fit:contain;flex-shrink:0;}
 .av-nav{display:flex;gap:21px;align-items:center;flex-wrap:wrap;justify-content:center}
 .av-nav button{color:#b9b5ab;font-size:12px;white-space:nowrap;cursor:pointer;padding:7px 0;border-bottom:1px solid transparent}
 .av-nav button[aria-pressed=true],.av-nav button:hover{color:#e0c28b;border-color:#c0a774}
