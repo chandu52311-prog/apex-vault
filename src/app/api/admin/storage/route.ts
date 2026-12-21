@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {storageAdminAuthorized} from '@/lib/storage-admin-auth';
+
+export const dynamic='force-dynamic';
+function denied(){return NextResponse.json({error:'Not found'},{status:404,headers:{'Cache-Control':'private, no-store'}});}
+function adminJson(body:unknown,init?:ResponseInit){return NextResponse.json(body,{...init,headers:{'Cache-Control':'private, no-store'}});}
 import { createClient } from '@supabase/supabase-js';
 import {
   CAR_BRANDS,
@@ -26,6 +31,7 @@ function getAdminClient() {
 }
 
 export async function GET(req: NextRequest) {
+  if(!storageAdminAuthorized(req.headers.get('authorization'),process.env.APEX_STORAGE_ADMIN_TOKEN))return denied();
   try {
     const supabase = getAdminClient();
     const { searchParams } = new URL(req.url);
@@ -101,15 +107,15 @@ export async function GET(req: NextRequest) {
         auditReport.storage_buckets = { status: 'EXCEPTION', error: err.message };
       }
 
-      return NextResponse.json(auditReport);
+      return adminJson(auditReport);
     }
 
     // 2. Storage Buckets Status
     if (action === 'status') {
       const { data: buckets, error } = await supabase.storage.listBuckets();
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (error) return adminJson({ error: error.message }, { status: 500 });
 
-      return NextResponse.json({
+      return adminJson({
         success: true,
         buckets: buckets.map((b) => ({
           id: b.id,
@@ -120,8 +126,22 @@ export async function GET(req: NextRequest) {
       });
     }
 
+
+    return adminJson({ error: 'Unsupported action' }, { status: 400 });
+  } catch (err: any) {
+    return adminJson({ error: 'Storage maintenance failed' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  if(!storageAdminAuthorized(req.headers.get('authorization'),process.env.APEX_STORAGE_ADMIN_TOKEN))return denied();
+  try {
+    const supabase = getAdminClient();
+    const body = await req.json();
+    const { type, payload } = body;
+
     // 3. Storage Folders Sync (.keep initialization)
-    if (action === 'init') {
+    if (type === 'init') {
       const pathsToProcess: { bucket: string; dir: string }[] = [];
 
       CAR_BRANDS.forEach((b) => pathsToProcess.push({ bucket: 'vehicles', dir: `cars/${b}` }));
@@ -162,24 +182,13 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      return NextResponse.json({
+      return adminJson({
         success: true,
         message: 'Storage hierarchy synchronization completed.',
         report,
       });
     }
 
-    return NextResponse.json({ error: 'Unsupported action' }, { status: 400 });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
-  }
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    const supabase = getAdminClient();
-    const body = await req.json();
-    const { type, payload } = body;
 
     let computedPath = '';
 
@@ -190,7 +199,7 @@ export async function POST(req: NextRequest) {
     } else if (type === 'resolve_private_path') {
       computedPath = generatePrivateDocumentPath(payload.docType, payload.entityId);
     } else {
-      return NextResponse.json({ error: 'Invalid operation type' }, { status: 400 });
+      return adminJson({ error: 'Invalid operation type' }, { status: 400 });
     }
 
     const targetBucket = computedPath.split('/')[0];
@@ -207,7 +216,7 @@ export async function POST(req: NextRequest) {
       isNew = true;
     }
 
-    return NextResponse.json({
+    return adminJson({
       success: true,
       bucket: targetBucket,
       storage_path: computedPath,
@@ -219,6 +228,6 @@ export async function POST(req: NextRequest) {
           : null,
     });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return adminJson({ error: 'Storage maintenance failed' }, { status: 500 });
   }
 }
