@@ -12,6 +12,7 @@ export const sanityClient = isSanityConfigured
       dataset: sanityDataset,
       apiVersion: '2025-02-19',
       useCdn: true,
+      perspective: "published",
     })
   : null;
 

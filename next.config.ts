@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
+import { previewSanityEnv } from "./scripts/preview-sanity-env.mjs";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The public catalog must work on preview deployments even if their
+  // project-specific environment variables have not been provisioned.
+  // Production retains its existing explicit environment configuration.
+  env: previewSanityEnv(process.env),
   images: {
     remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io" }],
   },
