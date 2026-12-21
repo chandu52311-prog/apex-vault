@@ -7,6 +7,7 @@ export const sparePart = defineType({
   type: 'document',
   fields: [
     defineField({ name: 'name', title: 'Name', type: 'string', validation: (rule) => rule.required() }),
+    defineField({ name: 'brand', title: 'Manufacturer', type: 'string', description: 'Exact manufacturer; required by the official gallery review gate. Do not infer from a similar part.' }),
     defineField({
       name: 'slug',
       title: 'SEO slug',

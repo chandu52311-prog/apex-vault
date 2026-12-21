@@ -18,3 +18,19 @@ test('same and near-duplicate photographs, duplicate views not repeated',()=>{
  assert.equal(check([media(),media({...second,perceptualHash:'f'.repeat(16)})]).length,2);
 });
 test('spare parts without exact fitment and part number cannot qualify',()=>assert.equal(check([media()],{...row,_type:'sparePart'}).length,0));
+
+test('draft review identity survives publication but changes in exact variant invalidate it',()=>{
+ const draft={...row,_id:'drafts.'+row._id};
+ assert.equal(galleryIdentity(draft),galleryIdentity(row));
+ assert.equal(check([media({reviewedIdentity:galleryIdentity(draft)})]).length,1);
+ assert.equal(check([media()],{...row,sku:'other'}).length,0);
+ assert.equal(check([media()],{...row,region:'other'}).length,0);
+});
+test('native asset ID, dimensions and URL must agree',()=>{
+ for(const change of [
+  {url:'https://cdn.sanity.io/images/test/production/other-1600x900.jpg'},
+  {url:'https://cdn.sanity.io/images/test/production/aabb-1600x900.jpg?w=4000'},
+  {width:2400},
+  {url:'https://cdn.sanity.io:8443/images/test/production/aabb-1600x900.jpg'},
+ ])assert.equal(check([media(change)]).length,0);
+});

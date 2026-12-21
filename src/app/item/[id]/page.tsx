@@ -95,7 +95,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
       <Link href="/" className="av-header-link">← Back to the collection</Link>
       <div className="av-detail-grid">
         <div>{officialPhotos.length ? <OfficialProductGallery key={String(item.id)} photos={officialPhotos} title={name}/> : <>{thumbnail ? <img className="av-detail-img" src={thumbnail} alt={name}/> : <div className="av-detail-img av-no-photo"><span>{itemBrand(item)}</span><small>Photography awaiting verification</small></div>}
-        {typeof item.thumbnail_attribution === 'string' && <p className="av-disclosure">{item.thumbnail_attribution}{typeof item.thumbnail_source === 'string' && <> · <a href={item.thumbnail_source} target="_blank" rel="noopener noreferrer">Photo source</a></>}{typeof item.thumbnail_license === 'string' && <> · <a href={item.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a></>}</p>}</>}</div>
+        {typeof item.thumbnail_attribution === 'string' && <p className="av-disclosure">Model reference photo · {item.thumbnail_attribution}{typeof item.thumbnail_source === 'string' && <> · <a href={item.thumbnail_source} target="_blank" rel="noopener noreferrer">Photo source</a></>}{typeof item.thumbnail_license === 'string' && <> · <a href={item.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a></>}</p>}</>}</div>
         <div><p className="av-kicker">{itemBrand(item)} · {String(item.category ?? item.tier ?? 'Collection')}</p><h1>{name}</h1>
           {Boolean(item.fitment) && <p>{String(item.fitment)}</p>}
           <p>{typeof item.description === 'string' ? item.description : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>
@@ -104,7 +104,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
         </div>
       </div>
       {(item._type==='car'||item._type==='bike')&&<VehicleSpin id={String(item.id)} title={name}/>}
-      <p className="av-disclosure">Model reference only. No unverified prices, inventory or configurations are published.</p>
+      <p className="av-disclosure">{item.media_status==='complete'?'Verified manufacturer gallery.':item.media_status==='partial'?'Verified photos available; additional angles awaiting verification.':'Model reference only; official HD gallery awaiting verification.'} No unverified prices, inventory or configurations are published.</p>
     </div><Footer/></main>;
   }
 }

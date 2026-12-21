@@ -259,7 +259,7 @@ export function normalizeRecord(row: CatalogRecord, kind: CatalogKind): CatalogR
   }
   return applyVerifiedPhoto(result,kind);
 }
-export function curateCatalog(rows: CatalogRecord[], kind: CatalogKind): CatalogRecord[] {
+export function curateCatalog(rows: CatalogRecord[], kind: CatalogKind, prepare: (row:CatalogRecord,kind:CatalogKind)=>CatalogRecord=normalizeRecord): CatalogRecord[] {
   const best = new Map<string, { row: CatalogRecord; rank: number }>();
   for (const raw of rows) {
     const name = modelName(raw,kind);
@@ -267,9 +267,10 @@ export function curateCatalog(rows: CatalogRecord[], kind: CatalogKind): Catalog
     if (raw._type && raw._type !== kind) continue;
     if (kind === 'gadget' && !deviceKind(raw)) continue;
     const key = [kind,text(raw.brand),name].join('|').toLowerCase().replace(/[^a-z0-9|]/g,'');
-    const rank = (licensed(raw) ? 10 : 0) + (/Base Spec$/i.test(text(raw.model_name)) ? 3 : 0) + (name === text(raw.model_name) ? 20 : 0);
+    const prepared=prepare(raw,kind);
+    const rank = (Number(prepared.official_photo_count??0)>0?100:0) + (licensed(raw) ? 10 : 0) + (/Base Spec$/i.test(text(raw.model_name)) ? 3 : 0) + (name === text(raw.model_name) ? 20 : 0);
     const existing = best.get(key);
-    if (!existing || rank > existing.rank) best.set(key,{row:normalizeRecord(raw,kind),rank});
+    if (!existing || rank > existing.rank) best.set(key,{row:prepared,rank});
   }
   return [...best.values()].map(({row})=>row).sort((a,b)=>(text(a.brand)+' '+text(a.model_name)).localeCompare(text(b.brand)+' '+text(b.model_name)));
 }
