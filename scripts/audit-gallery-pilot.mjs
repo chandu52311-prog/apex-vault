@@ -5,18 +5,8 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 export const BACKUP_SHA256 = 'a0d160f43435963a907071f7df2f6b707cc546926d09ade8b365eea23571bba3';
-export const PILOT_IDS = [
-  'car-lamborghini-huracan-sto-base-spec-4',
-  'car-mclaren-750s-coupe-base-spec-7',
-  'bike-aprilia-rsv4-factory-1100-base-spec-5',
-  'bike-kawasaki-ninja-h2r-base-spec-4',
-  'gadget-sony-xperia-1-vi-creator-global-unlocked-98',
-  'gadget-xiaomi-15-ultra-leica-edition-global-unlocked-97',
-  'gadget-vivo-x200-pro-zeiss-edition-global-unlocked-100',
-  'part-akrapovic-evolution-line-titanium-exhaust-001',
-  'part-brembo-ccm-r-carbon-ceramic-brake-kit-002',
-  'part-bbs-fi-r-forged-monoblock-wheel-set-003'
-];
+import { PILOT_IDS } from '../src/sanity/lib/pilot-ids.mjs';
+export { PILOT_IDS };
 export const mediaOnly = new Set(['thumbnail','gallery','colors','image','_id','_rev','_updatedAt','_system']);
 export function verifyBackup(bytes) {
   if (createHash('sha256').update(bytes).digest('hex') !== BACKUP_SHA256) throw new Error('Backup checksum mismatch; stop');

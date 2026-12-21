@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   // The public catalog must work on preview deployments even if their
   // project-specific environment variables have not been provisioned.
   // Production retains its existing explicit environment configuration.
-  env: previewSanityEnv(process.env),
+  env: {
+    ...previewSanityEnv(process.env),
+    NEXT_PUBLIC_APEX_PILOT_STUDIO_REVIEW: process.env.VERCEL_ENV === "preview" ? "1" : "0",
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io" }],
   },
