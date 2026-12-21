@@ -1,4 +1,5 @@
-import { defineField, defineType } from 'sanity';
+import { defineArrayMember, defineField, defineType } from 'sanity';
+import { mediaFields } from './mediaFields';
 
 export const bike = defineType({
   name: 'bike',
@@ -18,12 +19,12 @@ export const bike = defineType({
     defineField({ name: 'year', title: 'Year', type: 'number', validation: (rule) => rule.required().integer().min(1886) }),
     defineField({ name: 'price_inr', title: 'Price (INR)', type: 'number', validation: (rule) => rule.required().positive() }),
     defineField({ name: 'price_usd', title: 'Price (USD)', type: 'number', validation: (rule) => rule.required().positive() }),
-    defineField({ name: 'thumbnail', title: 'Thumbnail', type: 'image', options: { hotspot: true }, validation: (rule) => rule.required() }),
+    defineField({ name: 'thumbnail', title: 'Thumbnail', type: 'image', options: { hotspot: true }, fields: mediaFields, validation: (rule) => rule.required() }),
     defineField({
       name: 'gallery',
       title: 'Gallery',
       type: 'array',
-      of: [{ type: 'image', options: { hotspot: true } }],
+      of: [defineArrayMember({ type: 'image', options: { hotspot: true }, fields: mediaFields })],
     }),
     defineField({
       name: 'colors',
@@ -34,7 +35,7 @@ export const bike = defineType({
         fields: [
           defineField({ name: 'name', title: 'Name', type: 'string', validation: (rule) => rule.required() }),
           defineField({ name: 'hex', title: 'Hex color', type: 'string', validation: (rule) => rule.required().regex(/^#[0-9A-Fa-f]{6}$/) }),
-          defineField({ name: 'image', title: 'Color-specific image', type: 'image', options: { hotspot: true }, validation: (rule) => rule.required() }),
+          defineField({ name: 'image', title: 'Color-specific image', type: 'image', options: { hotspot: true }, fields: mediaFields, validation: (rule) => rule.required() }),
         ],
         preview: { select: { title: 'name', media: 'image' } },
       }],

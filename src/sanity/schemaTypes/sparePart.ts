@@ -1,4 +1,5 @@
 import { defineField, defineType } from 'sanity';
+import { mediaFields } from './mediaFields';
 
 export const sparePart = defineType({
   name: 'sparePart',
@@ -29,10 +30,13 @@ export const sparePart = defineType({
     }),
     defineField({ name: 'compatible_model_slug', title: 'Compatible model slug', type: 'string', validation: (rule) => rule.required() }),
     defineField({ name: 'description', title: 'Description', type: 'text', validation: (rule) => rule.required() }),
+    defineField({ name: 'manufacturerPartNumber', title: 'Manufacturer part number', type: 'string',
+      description: 'Use the exact manufacturer-issued SKU, not the catalog sequence suffix.' }),
+    defineField({ name: 'fitmentEvidenceUrl', title: 'Manufacturer fitment evidence', type: 'url', validation: rule => rule.uri({ scheme: ['https'] }) }),
     defineField({ name: 'fitment', title: 'Fitment', type: 'string', validation: (rule) => rule.required() }),
     defineField({ name: 'price_inr', title: 'Price (INR)', type: 'number', validation: (rule) => rule.required().positive() }),
     defineField({ name: 'price_usd', title: 'Price (USD)', type: 'number', validation: (rule) => rule.required().positive() }),
-    defineField({ name: 'image', title: 'Verified image', type: 'image', options: { hotspot: true }, validation: (rule) => rule.required() }),
+    defineField({ name: 'image', title: 'Verified image', type: 'image', options: { hotspot: true }, fields: mediaFields, validation: (rule) => rule.required() }),
     defineField({ name: 'amazon_affiliate_url', title: 'Amazon affiliate URL', type: 'url', validation: (rule) => rule.uri({ scheme: ['https'] }) }),
     defineField({ name: 'flipkart_affiliate_url', title: 'Flipkart affiliate URL', type: 'url', validation: (rule) => rule.uri({ scheme: ['https'] }) }),
     defineField({ name: 'cj_affiliate_url', title: 'CJ affiliate URL', type: 'url', validation: (rule) => rule.uri({ scheme: ['https'] }) }),
