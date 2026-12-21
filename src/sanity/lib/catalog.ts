@@ -1,5 +1,6 @@
 import { fetchSanity } from './client';
 import { curateCatalog, normalizeRecord, applyVerifiedPhoto } from './quality';
+import { officialGallery } from './official-gallery';
 import { collectorModels } from '@/data/collectorModels';
 import { verifiedParts } from '@/data/verifiedParts';
 
@@ -42,6 +43,7 @@ const catalogProjection = `{
   "cj_url": cj_url
 }`;
 
+const officialMedia = `{sourceKind,reuseScope,reviewStatus,reviewedIdentity,reviewedAssetId,viewLabel,finishName,credit,sourceUrl,licenseUrl,identityEvidenceUrl,identityEvidence,sha256,perceptualHash,"assetId":asset->_id,"url":asset->url,"width":asset->metadata.dimensions.width,"height":asset->metadata.dimensions.height,"mime":asset->mimeType}`;
 const itemProjection = `{
   "_id": _id,
   "_type": _type,
@@ -67,6 +69,8 @@ const itemProjection = `{
   "gallery": gallery[].asset->url,
   "gallery_attributions": gallery[].alt,
   "image_attribution": image.alt,
+  "official_cover": coalesce(thumbnail,image)${officialMedia},
+  "official_angles": gallery[]${officialMedia},
   colors[]{name, hex, "image": image.asset->url, "image_attribution": image.alt},
   specs,
   "engine_displacement": specs.engine,
@@ -124,7 +128,10 @@ export async function getSanityItemByIdentifier(
     params,
   );
   if (!row) return null;
-  return normalizeRecord(row, row._type as SanityCatalogType);
+  const normalized=normalizeRecord(row,row._type as SanityCatalogType);
+  const photos=officialGallery({...row,reference_only:normalized.reference_only,official_media:[row.official_cover,...(Array.isArray(row.official_angles)?row.official_angles:[])]});
+  if(!photos.length) return normalized;
+  return {...normalized, official_photos:photos,thumbnail_url:photos[0].url,thumbnail_attribution:photos[0].credit,thumbnail_source:photos[0].sourceUrl,thumbnail_license:photos[0].licenseUrl};
 }
 
 export async function getSanitySpareParts(): Promise<Record<string, unknown>[]> {

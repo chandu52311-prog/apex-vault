@@ -10,4 +10,13 @@ export const mediaFields = [
   defineField({ name: 'identityEvidenceUrl', title: 'Exact identity evidence', type: 'url', validation: rule => rule.uri({ scheme: ['https'] }) }),
   defineField({ name: 'identityEvidence', title: 'Exact identity and view evidence', type: 'text',
     description: 'Document model, trim, model year or regional SKU, colour/finish, view, and how the photograph was matched.' }),
+  defineField({ name: 'sourceKind', type: 'string', options: {list: ['manufacturer','authorized-distributor']}, description: 'Official/partner assets only; retailer API media requiring live link refresh must not be uploaded here.' }),
+  defineField({ name: 'reuseScope', type: 'string', options: {list: ['commercial-gallery-hosting']}, description: 'Only select after confirming commercial display, storage and gallery rights.' }),
+  defineField({ name: 'reviewStatus', type: 'string', options: {list: ['pending','approved','rejected']}, description: 'Manual evidence review. Missing status never qualifies.' }),
+  defineField({ name: 'reviewedIdentity', type: 'string', description: 'Exact record identity key from the gallery audit; changes invalidate the prior review.' }),
+  defineField({ name: 'reviewedAssetId', type: 'string', description: 'Exact Sanity image asset ID inspected and hashed.' }),
+  defineField({ name: 'viewLabel', type: 'string', description: 'Distinct actual camera view, e.g. front three-quarter.' }),
+  defineField({ name: 'finishName', type: 'string', description: 'Exact manufacturer finish; not a guessed colour.' }),
+  defineField({ name: 'sha256', title: 'Reviewed SHA-256', type: 'string', validation: rule => rule.regex(/^[a-f0-9]{64}$/) }),
+  defineField({ name: 'perceptualHash', title: 'Reviewed pHash (64 bit)', type: 'string', validation: rule => rule.regex(/^[a-f0-9]{16}$/) }),
 ];

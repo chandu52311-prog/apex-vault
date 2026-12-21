@@ -3,6 +3,8 @@ import Link from 'next/link';
 import Footer from '@/components/Footer';
 import type { Metadata } from 'next';
 import { getSanityItemByIdentifier } from '@/sanity/lib/catalog';
+import OfficialProductGallery from '@/components/OfficialProductGallery';
+import type {OfficialPhoto} from '@/sanity/lib/official-gallery';
 import VehicleSpin from '@/components/VehicleSpin';
 import MarketActions from '@/components/MarketActions';
 import { notFound } from 'next/navigation';
@@ -86,13 +88,14 @@ export default async function ItemDetailPage({ params }: PageProps) {
     const name = itemName(item);
     const url = typeof item.manufacturer_url === 'string' ? item.manufacturer_url : null;
     const thumbnail = typeof item.thumbnail_url === 'string' ? item.thumbnail_url : null;
+    const officialPhotos = Array.isArray(item.official_photos) ? item.official_photos as OfficialPhoto[] : [];
     const assembly = item._type === 'car' && /911 gt3 rs/i.test(name) ? 'porsche-911-gt3-rs' :
       item._type === 'bike' && /panigale v4 r/i.test(name) ? 'ducati-panigale-v4-r' : null;
     return <main className="av-site"><div className="av-detail">
       <Link href="/" className="av-header-link">← Back to the collection</Link>
       <div className="av-detail-grid">
-        <div>{thumbnail ? <img className="av-detail-img" src={thumbnail} alt={name}/> : <div className="av-detail-img av-no-photo"><span>{itemBrand(item)}</span><small>Photography awaiting verification</small></div>}
-        {typeof item.thumbnail_attribution === 'string' && <p className="av-disclosure">{item.thumbnail_attribution}{typeof item.thumbnail_source === 'string' && <> · <a href={item.thumbnail_source} target="_blank" rel="noopener noreferrer">Photo source</a></>}{typeof item.thumbnail_license === 'string' && <> · <a href={item.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a></>}</p>}</div>
+        <div>{officialPhotos.length ? <OfficialProductGallery key={String(item.id)} photos={officialPhotos} title={name}/> : <>{thumbnail ? <img className="av-detail-img" src={thumbnail} alt={name}/> : <div className="av-detail-img av-no-photo"><span>{itemBrand(item)}</span><small>Photography awaiting verification</small></div>}
+        {typeof item.thumbnail_attribution === 'string' && <p className="av-disclosure">{item.thumbnail_attribution}{typeof item.thumbnail_source === 'string' && <> · <a href={item.thumbnail_source} target="_blank" rel="noopener noreferrer">Photo source</a></>}{typeof item.thumbnail_license === 'string' && <> · <a href={item.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a></>}</p>}</>}</div>
         <div><p className="av-kicker">{itemBrand(item)} · {String(item.category ?? item.tier ?? 'Collection')}</p><h1>{name}</h1>
           {Boolean(item.fitment) && <p>{String(item.fitment)}</p>}
           <p>{typeof item.description === 'string' ? item.description : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>

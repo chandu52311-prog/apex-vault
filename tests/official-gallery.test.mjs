@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {officialGallery,galleryIdentity} from '../src/sanity/lib/official-gallery.ts';
+const row={_id:'test-record',_type:'gadget',brand:'Test Brand',model_name:'Exact model',category:'Smartphone',year:2026,specs:{storage:'512GB'}};
+const media=(overrides={})=>({reviewStatus:'approved',reviewedIdentity:galleryIdentity(row),reviewedAssetId:'image-aabb-1600x900-jpg',assetId:'image-aabb-1600x900-jpg',sourceKind:'manufacturer',reuseScope:'commercial-gallery-hosting',sourceUrl:'https://example.com/media',licenseUrl:'https://example.com/terms',identityEvidenceUrl:'https://example.com/specs',identityEvidence:'Exact SKU and colour evidence',credit:'Test manufacturer',viewLabel:'Front',finishName:'Official black',sha256:'a'.repeat(64),perceptualHash:'0'.repeat(16),url:'https://cdn.sanity.io/images/test/production/aabb-1600x900.jpg',mime:'image/jpeg',width:1600,height:900,...overrides});
+const check=(m,r=row)=>officialGallery({...r,official_media:m});
+test('approved, HD, exact identity rights-cleared photo is accepted',()=>assert.equal(check([media()]).length,1));
+test('legacy, missing or pending review, API media, insufficient resolution or absent license never qualifies',()=>{
+ for(const changes of [{reviewStatus:undefined},{reviewStatus:'pending'},{sourceKind:'amazon'},{reuseScope:undefined},{licenseUrl:undefined},{width:300},{mime:'image/svg+xml'},{reviewedAssetId:'other'}])assert.equal(check([media(changes)]).length,0);
+});
+test('changed identity or synthetic reference cannot inherit approval',()=>{
+ assert.equal(check([media()],{...row,year:2025}).length,0);
+ assert.equal(check([media()],{...row,reference_only:true}).length,0);
+});
+test('same and near-duplicate photographs, duplicate views not repeated',()=>{
+ const second={assetId:'image-ccdd-1600x900-jpg',reviewedAssetId:'image-ccdd-1600x900-jpg',url:'https://cdn.sanity.io/images/test/production/ccdd-1600x900.jpg',sha256:'b'.repeat(64),viewLabel:'Rear'};
+ assert.equal(check([media(),media(),media(second)]).length,1);
+ assert.equal(check([media(),media({...second,perceptualHash:'f'.repeat(16)})]).length,2);
+});
+test('spare parts without exact fitment and part number cannot qualify',()=>assert.equal(check([media()],{...row,_type:'sparePart'}).length,0));
