@@ -38,3 +38,9 @@ test('curated selection prefers approved exact record over alternate reference',
  const chosen=curateCatalog([other,raw],'gadget',(r)=>applyOfficialMedia(r,r));
  assert.equal(chosen.length,1);assert.equal(chosen[0].id,'product');
 });
+
+test('independent licensed photography is not advertised as a manufacturer gallery',()=>{
+ const raw={...row,official_cover:{...photo(0),sourceKind:'open-licensed-photographer',sourceUrl:'https://commons.wikimedia.org/wiki/File:Exact.jpg',licenseUrl:'https://creativecommons.org/licenses/by/4.0/'},official_angles:[1,2,3,4].map(i=>photo(i))};
+ assert.equal(applyOfficialMedia(raw,raw,true).media_origin,'licensed-independent');
+ assert.equal(applyOfficialMedia({...row,official_cover:photo(0)},row).media_origin,'manufacturer');
+});
