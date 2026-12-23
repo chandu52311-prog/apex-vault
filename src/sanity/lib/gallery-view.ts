@@ -25,3 +25,18 @@ export function galleryThumbnail(photo: OfficialPhoto) {
   url.searchParams.set('w', String(Math.min(240, photo.width)));
   return url.toString();
 }
+
+// Responsive previews use only the same reviewed Sanity asset. Never request a
+// width greater than the native image, or modify its colour/crop.
+export function galleryPreview(photo: OfficialPhoto, requestedWidth: number) {
+  const width = Math.min(photo.width, Math.max(1, Math.round(requestedWidth)));
+  if (width >= photo.width) return photo.url;
+  const url = new URL(photo.url);
+  url.searchParams.set('w', String(width));
+  return url.toString();
+}
+
+export function galleryResponsiveSources(photo: OfficialPhoto) {
+  const widths = [...new Set([480, 768, 1080, 1440, 1920].map(width => Math.min(width, photo.width)))];
+  return widths.map(width => galleryPreview(photo, width) + ' ' + width + 'w').join(', ');
+}
