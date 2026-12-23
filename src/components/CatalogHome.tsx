@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import {useSavedProducts} from '@/components/SaveProductButton';
@@ -27,7 +27,13 @@ function Photo({item,hero=false}:{item:CatalogRecord;hero?:boolean}) {
  return url && failed!==url ? <img src={url} alt={name(item)} loading={hero?'eager':'lazy'} onError={()=>setFailed(url)} className="av-photo" /> : <div className="av-no-photo"><span>{val(item.brand || item.category || 'Apex Vault')}</span><small>{item._type === 'sparePart' ? 'Manufacturer reference' : 'Photography awaiting verification'}</small></div>;
 }
 
-export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:Record<Tab,CatalogRecord[]>;errors:Tab[];initialTab?:Tab}) {
+type CatalogHomeProps = {catalog:Record<Tab,CatalogRecord[]>;errors:Tab[];initialTab?:Tab};
+
+export default function CatalogHome(props:CatalogHomeProps) {
+ return <CatalogExperience key={props.initialTab ?? 'cars'} {...props}/>;
+}
+
+function CatalogExperience({catalog,errors,initialTab='cars'}:CatalogHomeProps) {
  const [tab,setTab]=useState<Tab>(initialTab);
  const [query,setQuery]=useState('');
  const [brand,setBrand]=useState('all');
@@ -42,7 +48,6 @@ export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:
  const pref=useMarket();
  const {market,city,prices}=pref;
  const marketName=marketInfo(market)[1];
- useEffect(()=>{setTab(initialTab);setQuery('');setBrand('all');setLimit(12);setComparison([]);setReferenceFilters(emptyReferenceFilters);setPartFilter('all')},[initialTab]);
  const active=tabs.find(t=>t.id===tab)!;
  const brands=useMemo(()=>[...new Set(catalog[tab].map(i=>val(i.brand || i.vehicle_system)).filter(Boolean))].sort(),[catalog,tab]);
  const filtered=useMemo(()=>{
@@ -67,7 +72,7 @@ export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:
    <div className="av-hero-shade"/>
    <div className="av-hero-content"><p className="av-kicker"><span/> The world of Apex Vault</p>
     <h1>Beyond<br/><em>ordinary.</em></h1>
-    <p>Exceptional machines. Extraordinary technology. Discover the world's most coveted models, in your market.</p>
+    <p>Exceptional machines. Extraordinary technology. Discover the world&apos;s most coveted models, in your market.</p>
     <a href="#collection" className="av-primary">Explore the collection <span>↓</span></a>
     <div className="av-hero-stats"><span><strong>{total}</strong> curated references</span><span><strong>{tabs.length}</strong> collections</span></div>
    </div>
