@@ -17,7 +17,7 @@ export default function MarketActions({productId,brand,model,kind,category='',ma
  const dealer=vehicle?dealerLink(brand,market):null;
  const store=kind==='gadget'?officialStore(brand,market,category):null;
  const affiliate=affiliateFor(productId,market);
- const amazonSearch=amazonIndiaSearch({market,kind,brand,model,collector});
+ const amazonSearch=affiliate.some(link=>link.program==='Amazon')?null:amazonIndiaSearch({market,kind,brand,model,collector});
  const configurator=vehicle?configurationLink(brand):null;
  return <div className="av-market-panel">
    <MarketControls {...pref}/>
@@ -29,8 +29,13 @@ export default function MarketActions({productId,brand,model,kind,category='',ma
      {dealer&&<a href={dealer.url} target="_blank" rel="noopener noreferrer" className="av-secondary">{dealer.label} ↗</a>}
      {configurator&&<a href={configurator} target="_blank" rel="noopener noreferrer" className="av-secondary">Official configurator / colors ↗</a>}
    </div>
-   {amazonSearch&&<div className="av-market-panel"><a className="av-secondary" href={amazonSearch} target="_blank" rel="sponsored noopener noreferrer">Search on Amazon India ↗</a><small className="block text-neutral-400 mt-2">Affiliate link. As an Amazon Associate I earn from qualifying purchases. Search results may include other models; confirm the exact model, seller and warranty before ordering.</small></div>}
-   {affiliate.map(link=><p key={link.url}><a className="av-secondary" href={link.url} target="_blank" rel="sponsored noopener noreferrer">Shop at {link.merchant} ↗</a><small className="block text-neutral-400">Affiliate link — Apex Vault may earn a commission. {link.program==='Amazon'?'As an Amazon Associate I earn from qualifying purchases.':''}</small></p>)}
+   <section className="av-seller-offers" aria-label="Purchase destinations">
+    <h2>{kind==='sparePart'?'Purchase and fitment':'Purchase options'}</h2>
+    {affiliate.length>0?<div className="av-offer-list">{affiliate.map(link=><div key={link.url} className="av-offer-row"><div><strong>{link.merchant}</strong><small>Reviewed product destination · {link.program}</small></div><a className="av-secondary" href={link.url} target="_blank" rel="sponsored noopener noreferrer">Shop ↗</a></div>)}</div>:<p className="av-offer-empty">No exact-product affiliate offer verified for this market. Confirm price and availability with the official seller.</p>}
+    {amazonSearch&&<div className="av-offer-row"><div><strong>Amazon India</strong><small>Search results only · confirm model and warranty</small></div><a className="av-secondary" href={amazonSearch} target="_blank" rel="sponsored noopener noreferrer">Search ↗</a></div>}
+    {kind==='sparePart'&&<p className="av-offer-empty">Confirm manufacturer part number, exact vehicle year, fitment and installation requirements before purchasing.</p>}
+    {(amazonSearch||affiliate.length>0)&&<small className="av-offer-disclosure">Affiliate links — Apex Vault may earn commissions from qualifying purchases. {(amazonSearch||affiliate.some(link=>link.program==='Amazon'))&&'As an Amazon Associate I earn from qualifying purchases.'}</small>}
+   </section>
    <p className="av-disclosure">Apex Vault does not hold inventory or accept payments. {vehicle?'A dealer must confirm test-drive eligibility, availability and local registration.':'Check local seller stock, final price, warranty and shipping before purchasing.'} {configurator?'Model and view options vary by market.':''}</p>
  </div>
 }
