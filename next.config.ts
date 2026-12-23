@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
     ...previewSanityEnv(process.env),
     NEXT_PUBLIC_APEX_PILOT_STUDIO_REVIEW: process.env.VERCEL_ENV === "preview" ? "1" : "0",
   },
+  // Prevent staging pages from competing with the canonical production catalog.
+  async headers() {
+    return process.env.VERCEL_ENV === "preview"
+      ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
+      : [];
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io" }],
   },
