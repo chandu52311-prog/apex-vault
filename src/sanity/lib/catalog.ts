@@ -1,3 +1,4 @@
+import {cache} from 'react';
 import { fetchSanity } from './client';
 import { curateCatalog, normalizeRecord, applyVerifiedPhoto, manufacturerUrl } from './quality';
 import { applyOfficialMedia } from './official-gallery';
@@ -98,7 +99,7 @@ function prepare(row:Record<string,unknown>,kind:SanityCatalogType,detail=false)
   return applyOfficialMedia(row,{...normalized,manufacturer_url:normalized.manufacturer_url??manufacturerUrl(normalized)},detail);
 }
 
-export async function getSanityCatalog(type: SanityCatalogType) {
+export const getSanityCatalog = cache(async (type: SanityCatalogType) => {
   const rows = await fetchSanity<Record<string, unknown>[]>(
     `*[_type == $type && !(_id in path("drafts.**"))] | order(brand asc, model_name asc) ${catalogProjection}`,
     { type },
@@ -106,7 +107,7 @@ export async function getSanityCatalog(type: SanityCatalogType) {
   const models = curateCatalog(rows,type,(row,kind)=>prepare(row,kind));
   const extras = collectorModels.filter(x=>x._type===type && !models.some(y=>String(y.brand).toLowerCase()===String(x.brand).toLowerCase() && String(y.model_name).toLowerCase()===String(x.model_name).toLowerCase()));
   return [...models, ...extras.map(row=>applyOfficialMedia(row,applyVerifiedPhoto(row,type)))];
-}
+});
 
 export async function getSanityCatalogItem(
   type: SanityCatalogType,
