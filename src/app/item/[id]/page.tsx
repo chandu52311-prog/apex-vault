@@ -30,9 +30,16 @@ function itemBrand(item: Record<string, unknown>) {
   return String(item.brand ?? (item._type === 'sparePart' ? 'Performance component' : ''));
 }
 
+function qualifiedItemName(item: Record<string, unknown>) {
+  const brand=itemBrand(item),name=itemName(item);
+  return name.toLowerCase()===brand.toLowerCase()||name.toLowerCase().startsWith(brand.toLowerCase()+' ')?name:(brand+' '+name).trim();
+}
+
 function itemDescription(item: Record<string, unknown>) {
+  const part=manufacturerPartEvidence(item);
+  if(item._type==='sparePart')return part?`${qualifiedItemName(item)} — manufacturer part ${part.number}, listed model year ${part.year}. Confirm exact vehicle compatibility and availability with an authorized dealer.`:`${qualifiedItemName(item)} — component reference. Exact part number, compatibility and availability require supplier confirmation.`;
   // Raw CMS specifications have not been individually verified; don't advertise them in search snippets.
-  return `${itemBrand(item)} ${itemName(item)} — independent model reference. Confirm exact specifications, regional pricing and current availability with the manufacturer or authorized seller.`.trim();
+  return `${qualifiedItemName(item)} — independent model reference. Confirm exact specifications, regional pricing and current availability with the manufacturer or authorized seller.`.trim();
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -47,7 +54,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const name = `${itemBrand(item)} ${itemName(item)}`.trim();
+  const name = qualifiedItemName(item);
   const canonical = `${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item._id ?? item.id))}`;
   const image = typeof item.thumbnail_url === 'string'
     ? item.thumbnail_url
@@ -94,7 +101,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
       itemListElement:[
         {'@type':'ListItem',position:1,name:'Apex Vault',item:siteUrl},
         ...(collectionLabel ? [{'@type':'ListItem',position:2,name:collectionLabel,item:siteUrl+collectionHref}] : []),
-        {'@type':'ListItem',position:collectionLabel?3:2,name:`${itemBrand(item)} ${name}`.trim(),item:`${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item.id))}`}
+        {'@type':'ListItem',position:collectionLabel?3:2,name:qualifiedItemName(item),item:`${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item.id))}`}
       ]
     };
     const url = typeof item.manufacturer_url === 'string' ? item.manufacturer_url : null;
