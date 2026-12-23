@@ -222,8 +222,18 @@ function photoKey(row: CatalogRecord): string {
   return (model.toLowerCase().startsWith(brand.toLowerCase()+' ') ? model : brand+' '+model)
     .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 }
+// Explicitly identified different model years, generations and editions remain
+// in the provenance history but are not substitutable product photographs.
+const withheldMismatchedPhotos = new Set([
+  'bentley continental gt speed','bmw m 1000 rr','yamaha yzf-r1m',
+  'mv agusta brutale 1000 rr','apple macbook pro 16 (m4 family)',
+]);
 export function applyVerifiedPhoto(row: CatalogRecord, kind: CatalogKind): CatalogRecord {
   const key = photoKey(row);
+  if(withheldMismatchedPhotos.has(key)) {
+    return {...row,thumbnail_url:undefined,thumbnail_attribution:undefined,thumbnail_source:undefined,
+      thumbnail_license:undefined,image_url:undefined,image_attribution:undefined,gallery:[],gallery_attributions:[],colors:[]};
+  }
   const photo = verifiedPhotos[key];
   if (photo) {
     const [thumbnail_url,thumbnail_attribution,thumbnail_source,thumbnail_license] = photo;
