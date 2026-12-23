@@ -13,7 +13,7 @@ Continue PR #3 on `codex/verified-gallery-resume`. Do not merge, deploy producti
 - Development preview: https://apex-vault-git-codex-verified-gallery-resume-chandu-mic.vercel.app
 - Porsche 911 GT3 RS page: save, navigate to Cars, saved filter shows one, remove, saved shows zero; related 911 Turbo S link opens correct item.
 - Reference viewer displayed native 960×631 image at 960×631. Not an approved HD gallery; desktop browser window approximately 1363px.
-- Previous Vercel deployment succeeded; manufacturer link batch status pending at checkpoint creation. Dedicated 390/820/1440 browser tests and full local build remain outstanding.
+- Latest Vercel preview check for faa69c4bd4c814f77154452e308e11c3b7ebea6a succeeded. Browser confirmed Porsche 911 GT3 RS links now point to https://www.porsche.com/international/models/911/911-gt3-rs/911-gt3-rs/ with the new Official manufacturer reference label. PR #3 open, draft, mergeable, not merged. Dedicated 390/820/1440 browser tests and full local build remain outstanding.
 
 ## Catalog truth
 Previously recorded CMS inventory 1,100, seven partial pilot drafts retained, three blocked, 1,090 individual reviews pending, zero approved HD galleries. 500 legacy parts need exact manufacturer number and fitment evidence. No new CMS mutations or image approvals were performed in this batch; do not reinterpret model-level reference photos as approved exact variants.
@@ -28,3 +28,19 @@ External affiliate-dashboard approvals have not been independently counted. Exis
 
 ## Rollback
 No production changes. Revert only affected development commits, restore previous preview deployment if needed, and keep PR #3 open. Earlier work-lock SHA is retained; do not hard-reset or overwrite unrelated changes. CMS backup restoration is not needed for this read-only batch; verify backup/checksum before any future CMS mutation.
+
+## iPhone 16 Pro Max media research leads (not approved)
+Independent photographer references, not Apple-authorized marketing artwork. All listed originals are 3024 × 4032. Preserve existing draft and do not mix finishes. No local binary SHA-256 or perceptual hashes obtained in this session.
+
+| Candidate source page | Source-stated finish / view | License / credit | Disposition |
+|---|---|---|---|
+| https://commons.wikimedia.org/wiki/File:Back_view_of_iPhone_16_Pro_Max_Natural_Titanium.jpg | Natural Titanium, rear | CC BY-SA 4.0, メイド理世 | Candidate; visual and exact draft identity match pending |
+| https://commons.wikimedia.org/wiki/File:Right_view_of_iPhone_16_Pro_Max_Natural_Titanium.jpg | Natural Titanium, right | CC BY-SA 4.0, メイド理世 | Candidate; visual and exact draft identity match pending |
+| https://commons.wikimedia.org/wiki/File:About_iPhone_16_Pro_Max_Natural_Titanium.jpg | Natural Titanium, About display | CC BY-SA 4.0, メイド理世 | Identity evidence candidate, not a clean product angle |
+| https://commons.wikimedia.org/wiki/File:IPhone_16_Pro_Max_White_256g.jpg | White, 256 GB | CC BY-SA 4.0, 茅野ふたば | Separate finish; existing reference, not interchangeable |
+| https://commons.wikimedia.org/wiki/File:IPhone_16_Pro_Max_(54252162478).jpg | Finish unspecified | CC BY-SA 2.0, メイド理世 | Hold for visual identity and finish review |
+| https://commons.wikimedia.org/wiki/File:IPhone_16_Pro_Max_(54252162653).jpg | Finish unspecified | CC BY-SA 2.0, メイド理世 | Hold for visual identity and finish review |
+| https://commons.wikimedia.org/wiki/File:IPhone_16_Pro_Max_(54252176424).jpg | Finish unspecified | CC BY-SA 2.0, メイド理世 | Hold for visual identity and finish review |
+| https://commons.wikimedia.org/wiki/File:IPhone_16_Pro_Max_(54252176444).jpg | Finish unspecified | CC BY-SA 2.0, メイド理世 | Hold for visual identity and finish review |
+
+License references: https://creativecommons.org/licenses/by-sa/4.0/ and https://creativecommons.org/licenses/by-sa/2.0/. Publication requires source-specific attribution, license compliance and documented asset review. Do not count these leads as approved pictures or an approved gallery. For Natural Titanium, at least two additional distinct clean product angles and identity/hash review are still required for a 4-photo gallery.
