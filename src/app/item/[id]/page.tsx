@@ -9,6 +9,7 @@ import OfficialProductGallery from '@/components/OfficialProductGallery';
 import ReferenceProductPhoto from '@/components/ReferenceProductPhoto';
 import { detailCollection, detailCollections, licensedReferencePhoto, photoEvidence, selectRelatedProducts, relatedCardData } from '@/lib/product-detail';
 import {manufacturerPartEvidence} from '@/lib/catalog-comparison';
+import { manufacturerModelProfile } from '@/data/manufacturerModelProfiles';
 import { deviceKind } from '@/sanity/lib/quality';
 import type {OfficialPhoto} from '@/sanity/lib/official-gallery';
 import VehicleSpin from '@/components/VehicleSpin';
@@ -108,6 +109,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
     const officialPhotos = Array.isArray(item.official_photos) ? item.official_photos as OfficialPhoto[] : [];
     const referencePhoto = licensedReferencePhoto(item);
     const evidence = photoEvidence(item.media_status,officialPhotos.length,Boolean(referencePhoto));
+    const profile=manufacturerModelProfile(item);
     const partEvidence=kind==='sparePart'?manufacturerPartEvidence(item):null;
     const assembly = item._type === 'car' && /911 gt3 rs/i.test(name) ? 'porsche-911-gt3-rs' :
       item._type === 'bike' && /panigale v4 r/i.test(name) ? 'ducati-panigale-v4-r' : null;
@@ -127,6 +129,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
           {Boolean(item.fitment) && <p>{String(item.fitment)}</p>}
           {kind==='sparePart'&&<section className="av-photo-evidence" aria-label="Part number and fitment evidence"><span className="av-photo-evidence-status">{partEvidence?'Manufacturer-listed part number':'Exact part number awaiting verification'}</span>{partEvidence&&<><p><strong>{partEvidence.number}</strong> · Listed model year: {partEvidence.year}</p>{partEvidence.installationNote&&<p>{partEvidence.installationNote}</p>}<a href={partEvidence.source} target="_blank" rel="noopener noreferrer">Manufacturer fitment evidence ↗</a></>}<p>Check the exact vehicle configuration and part compatibility with an authorized dealer before ordering.</p></section>}
           <p>{item._type==='sparePart' && typeof item.description==='string' ? item.description : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>
+          {profile&&<section className="av-photo-evidence" aria-label="Manufacturer model specifications"><span className="av-photo-evidence-status">Manufacturer model reference</span><p>{profile.scope}</p><p>{profile.summary}</p><dl>{profile.specs.map(([label,value])=><div key={label}><dt><strong>{label}</strong></dt><dd>{value}</dd></div>)}</dl><a href={profile.source} target="_blank" rel="noopener noreferrer">Official specification source ↗</a></section>}
           <div className="av-product-quick-actions"><SaveProductButton id={String(item.id)} title={name}/><a href="#product-purchase" className="av-secondary">View purchase options ↓</a></div>
           <div id="product-purchase"><MarketActions productId={String(item.id)} brand={itemBrand(item)} model={name} kind={String(item._type)} category={String(item.category??'')} manufacturerUrl={url??''} collector={Boolean(item.collector)}/></div>
           {assembly && <p><Link href={'/assembly/'+assembly} className="av-header-link">Explore assembly studio ↗</Link></p>}
