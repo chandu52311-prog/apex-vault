@@ -14,6 +14,26 @@ function trustedImage(value,hosts){
   return u.href;
  }catch{return null}
 }
+// Publisher CSVs use quoted fields (commas, embedded line breaks, escaped quotes).
+export function parseAwinPublisherCsv(csv){
+ const rows=[];let row=[],field='',quoted=false,closed=false;
+ const pushField=()=>{row.push(field);field='';closed=false;};
+ const pushRow=()=>{pushField();if(row.some(v=>v!==''))rows.push(row);row=[];};
+ for(let i=0;i<csv.length;i++){
+  const c=csv[i];if(i===0&&c==='\uFEFF')continue;
+  if(quoted){if(c==='"'){if(csv[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}else field+=c;continue;}
+  if(c===','){pushField();continue;}
+  if(c==='\r'||c==='\n'){if(c==='\r'&&csv[i+1]==='\n')i++;pushRow();continue;}
+  if(closed)throw new Error('Invalid text after CSV quoted field');
+  if(c==='"'){if(field!=='')throw new Error('Unexpected CSV quote');quoted=true;continue;}
+  field+=c;
+ }
+ if(quoted)throw new Error('Unterminated CSV quote');
+ if(field!==''||row.length||closed)pushRow();
+ const header=rows.shift();
+ if(!header||new Set(header).size!==header.length||!header.includes('merchant_id')||!header.includes('merchant_product_id'))throw new Error('Missing or duplicate Awin publisher columns');
+ return rows.map(cols=>{if(cols.length!==header.length)throw new Error('Inconsistent CSV column count');return Object.fromEntries(header.map((key,i)=>[key,cols[i]]));});
+}
 export function prepareAwinMediaCandidates({rows,mappings}){
  if(!Array.isArray(rows)||!Array.isArray(mappings))throw new Error('Expected publisher rows and reviewed mappings');
  const index=new Map();
@@ -53,8 +73,9 @@ export function prepareAwinMediaCandidates({rows,mappings}){
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
  try{
-  if(process.argv.length!==3)throw new Error('Usage: node scripts/awin-media-candidates.mjs <private-reviewed-publisher-export.json>');
-  const report=prepareAwinMediaCandidates(JSON.parse(readFileSync(process.argv[2],'utf8')));
+  if(![3,4].includes(process.argv.length))throw new Error('Supply JSON export or publisher CSV and private mappings JSON');
+  const input=process.argv.length===4?{rows:parseAwinPublisherCsv(readFileSync(process.argv[2],'utf8')),mappings:JSON.parse(readFileSync(process.argv[3],'utf8'))}:JSON.parse(readFileSync(process.argv[2],'utf8'));
+  const report=prepareAwinMediaCandidates(input);
   // Only aggregate diagnostics to stdout; no private URLs, partner IDs or approval references.
   console.log(JSON.stringify({status:report.status,counts:report.counts,candidateImageCounts:report.candidates.map(c=>c.images.length)},null,2));
  }catch{console.error('Awin export could not be processed; check private input structure');process.exitCode=1;}
