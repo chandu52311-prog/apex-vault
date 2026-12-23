@@ -26,3 +26,10 @@ test('unverified special edition has no substitute photo',()=>{
  const row=curateCatalog([{id:'1',brand:'Indian',model_name:'Challenger Elite Base Spec',thumbnail_url:'https://example.com/darkhorse.jpg',thumbnail_attribution:'CC BY 4.0'}],'bike')[0];
  assert.equal(row.thumbnail_url,undefined);
 });
+
+test('known different generation, year or special edition images are withheld instead of substituted',()=>{
+ for(const [brand,model_name,kind] of [['Bentley','Continental GT Speed','car'],['BMW','M 1000 RR','bike'],['Yamaha','YZF-R1M','bike'],['MV Agusta','Brutale 1000 RR','bike'],['Apple','MacBook Pro 16 M4 Max','gadget']]){
+  const row=curateCatalog([{id:'1',brand,model_name: model_name+(kind==='gadget'?'':' Base Spec'),category:kind==='gadget'?'Laptop':undefined,thumbnail_url:'https://example.com/other-model.jpg',thumbnail_attribution:'CC BY 4.0'}],kind)[0];
+  assert.equal(row.thumbnail_url,undefined,model_name);assert.equal(row.thumbnail_source,undefined);
+ }
+});
