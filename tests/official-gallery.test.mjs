@@ -34,3 +34,10 @@ test('native asset ID, dimensions and URL must agree',()=>{
   {url:'https://cdn.sanity.io:8443/images/test/production/aabb-1600x900.jpg'},
  ])assert.equal(check([media(change)]).length,0);
 });
+
+test('open-licensed fallback requires exact Wikimedia file and permitted commercial license',()=>{
+ const source={sourceKind:'open-licensed-photographer',sourceUrl:'https://commons.wikimedia.org/wiki/File:Exact_model.jpg',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/'};
+ assert.equal(check([media(source)])[0].sourceKind,'open-licensed-photographer');
+ for(const bad of [{licenseUrl:'https://creativecommons.org/licenses/by-nc/4.0/'},{licenseUrl:'https://creativecommons.org/licenses/by-nd/4.0/'},{licenseUrl:'https://example.com/license'},{sourceUrl:'https://commons.wikimedia.org/wiki/Category:Cars'},{sourceUrl:'https://commons.wikimedia.org.evil.invalid/wiki/File:Exact_model.jpg'},{reviewStatus:'pending'},{identityEvidence:''}])assert.equal(check([media({...source,...bad})]).length,0);
+ assert.equal(check([media(source)],{...row,reference_only:true}).length,0);
+});
