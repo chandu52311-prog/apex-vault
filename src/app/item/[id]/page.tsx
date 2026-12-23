@@ -2,10 +2,12 @@ import { cache } from 'react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import type { Metadata } from 'next';
-import { getSanityItemByIdentifier } from '@/sanity/lib/catalog';
+import { getSanityItemByIdentifier, getSanityCatalog, getSanitySpareParts } from '@/sanity/lib/catalog';
+import SaveProductButton from '@/components/SaveProductButton';
+import RelatedProducts from '@/components/RelatedProducts';
 import OfficialProductGallery from '@/components/OfficialProductGallery';
 import ReferenceProductPhoto from '@/components/ReferenceProductPhoto';
-import { detailCollection, detailCollections, licensedReferencePhoto, photoEvidence } from '@/lib/product-detail';
+import { detailCollection, detailCollections, licensedReferencePhoto, photoEvidence, selectRelatedProducts, relatedCardData } from '@/lib/product-detail';
 import { deviceKind } from '@/sanity/lib/quality';
 import type {OfficialPhoto} from '@/sanity/lib/official-gallery';
 import VehicleSpin from '@/components/VehicleSpin';
@@ -83,6 +85,9 @@ export default async function ItemDetailPage({ params }: PageProps) {
     const collection = detailCollection(item._type, deviceKind(item));
     const collectionLabel = detailCollections.find(entry => entry.id === collection)?.label;
     const collectionHref = collection ? '/collections/'+collection : '/';
+    const kind = item._type;
+    const relatedCatalog = await (kind==='sparePart'?getSanitySpareParts():kind==='car'||kind==='bike'||kind==='gadget'?getSanityCatalog(kind):Promise.resolve([])).catch(()=>[]);
+    const related = relatedCardData(item,selectRelatedProducts(item,relatedCatalog.filter(row=>detailCollection(row._type,deviceKind(row))===collection)));
     const breadcrumb = {
       '@context':'https://schema.org', '@type':'BreadcrumbList',
       itemListElement:[
@@ -112,11 +117,13 @@ export default async function ItemDetailPage({ params }: PageProps) {
         <div className="av-product-summary"><p className="av-kicker">{itemBrand(item)} · {String(item.category ?? item.tier ?? 'Collection')}</p><h1>{name}</h1>
           {Boolean(item.fitment) && <p>{String(item.fitment)}</p>}
           <p>{item._type==='sparePart' && typeof item.description==='string' ? item.description : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>
-          <MarketActions productId={String(item.id)} brand={itemBrand(item)} model={name} kind={String(item._type)} category={String(item.category??'')} manufacturerUrl={url??''} collector={Boolean(item.collector)}/>
+          <div className="av-product-quick-actions"><SaveProductButton id={String(item.id)} title={name}/><a href="#product-purchase" className="av-secondary">View purchase options ↓</a></div>
+          <div id="product-purchase"><MarketActions productId={String(item.id)} brand={itemBrand(item)} model={name} kind={String(item._type)} category={String(item.category??'')} manufacturerUrl={url??''} collector={Boolean(item.collector)}/></div>
           {assembly && <p><Link href={'/assembly/'+assembly} className="av-header-link">Explore assembly studio ↗</Link></p>}
         </div>
       </div>
       {(item._type==='car'||item._type==='bike')&&<VehicleSpin id={String(item.id)} title={name}/>}
+      {collection&&collectionLabel&&<RelatedProducts cards={related} collection={collection} collectionLabel={collectionLabel}/>}
       <div className="av-detail-continue"><Link href={collectionHref} className="av-secondary">← Browse {collectionLabel?.toLowerCase()??'all collections'}</Link><Link href="/guides" className="av-header-link">Buying guides ↗</Link></div>
       <p className="av-disclosure">{item.media_status==='complete'?'Verified manufacturer gallery.':item.media_status==='partial'?'Verified photos available; additional angles awaiting verification.':'Model reference only; official HD gallery awaiting verification.'} No unverified prices, inventory or configurations are published.</p>
     </div><Footer/></main>;
