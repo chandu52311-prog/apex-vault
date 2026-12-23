@@ -237,3 +237,23 @@ body {
 .av-offer-row strong{font-size:14px;color:#e9e3d5}.av-offer-row small,.av-offer-disclosure{font-size:11px;color:#b3ad9f;margin-top:5px;line-height:1.5}
 .av-offer-row .av-secondary{flex-shrink:0}.av-offer-disclosure{display:block;border-top:1px solid #3c3931;padding-top:12px}
 @media(max-width:480px){.av-seller-offers{padding:13px}.av-offer-row .av-secondary{padding:9px 11px}}
+
+/* Save and continue discovering exact collection references. */
+.av-product-quick-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0}
+.av-detail-save{cursor:pointer}.av-detail-save[aria-pressed=true]{background:#c6ad79;color:#141510}
+#product-purchase{scroll-margin-top:18px}
+.av-related{padding:30px 0 35px;border-top:1px solid #39372f;margin-top:26px}
+.av-related-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.av-related-heading h2{font:400 clamp(26px,3vw,42px)/1.1 Georgia,serif;color:#eeeae1;letter-spacing:-.025em}
+.av-related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.av-related-card{display:flex;flex-direction:column;min-width:0;border:1px solid #39372f;background:#171815;overflow:hidden}
+.av-related-card:hover{border-color:#a78e58}
+.av-related-media{aspect-ratio:16/10;overflow:hidden;background:#1b1c18}
+.av-related-media img{width:100%;height:100%;object-fit:contain}
+.av-related-text{padding:18px;display:flex;flex-direction:column;flex:1;overflow-wrap:anywhere}
+.av-related-text h3{font:400 clamp(20px,2.3vw,28px) Georgia,serif;color:#eeeae1;margin:7px 0}
+.av-related-text p:not(.av-kicker){font-size:13px;color:#b9b5ab;margin:0 0 8px}
+.av-related-text small{color:#aaa395;font-size:11px;line-height:1.5;margin:5px 0 14px}
+.av-related-link{margin-top:auto;display:flex;justify-content:space-between;gap:10px;color:#e0c28b;font-size:12px;border-top:1px solid #35332d;padding-top:12px}
+@media(max-width:820px){.av-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.av-related-grid{grid-template-columns:1fr}.av-related-heading .av-header-link{white-space:normal}.av-product-quick-actions .av-secondary{padding:10px 12px}}
