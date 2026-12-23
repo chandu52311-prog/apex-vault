@@ -227,3 +227,13 @@ body {
 .av-card-media{position:relative}.av-card-evidence{position:absolute;bottom:10px;left:10px;max-width:calc(100% - 20px);padding:6px 9px;background:#101110ed;color:#e2d6bb;border:1px solid #625b48;font-size:10px;line-height:1.4}
 @media(max-width:900px){.av-detail-header{flex-wrap:wrap;gap:4px}.av-detail-header nav{width:100%}.av-product-page .av-detail-grid{grid-template-columns:minmax(0,1fr)}.av-product-page .av-detail{padding-top:18px}.av-product-summary .av-market-panel .av-market{max-width:100%}}
 @media(max-width:480px){.av-detail-header{padding:10px 4vw}.av-detail-header nav{gap:19px}.av-product-page .av-detail{padding-left:4vw;padding-right:4vw}.av-reference-stage .av-gallery-expand{font-size:11px;padding:8px}.av-photo-evidence{padding:13px}}
+
+.av-seller-offers{margin-top:26px;border:1px solid #484337;background:#171815;padding:18px}
+.av-seller-offers h2{font:400 24px Georgia,serif;color:#eeeae1;margin:0 0 12px}
+.av-offer-empty{font-size:12px;line-height:1.6;margin:0 0 12px!important}
+.av-offer-list{display:grid;gap:8px}
+.av-offer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #3c3931}
+.av-offer-row div{min-width:0}.av-offer-row strong,.av-offer-row small{display:block;overflow-wrap:anywhere}
+.av-offer-row strong{font-size:14px;color:#e9e3d5}.av-offer-row small,.av-offer-disclosure{font-size:11px;color:#b3ad9f;margin-top:5px;line-height:1.5}
+.av-offer-row .av-secondary{flex-shrink:0}.av-offer-disclosure{display:block;border-top:1px solid #3c3931;padding-top:12px}
+@media(max-width:480px){.av-seller-offers{padding:13px}.av-offer-row .av-secondary{padding:9px 11px}}
