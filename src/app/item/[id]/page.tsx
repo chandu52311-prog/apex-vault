@@ -135,7 +135,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
       {(item._type==='car'||item._type==='bike')&&<VehicleSpin id={String(item.id)} title={name}/>}
       {collection&&collectionLabel&&<RelatedProducts cards={related} collection={collection} collectionLabel={collectionLabel}/>}
       <div className="av-detail-continue"><Link href={collectionHref} className="av-secondary">← Browse {collectionLabel?.toLowerCase()??'all collections'}</Link><Link href="/guides" className="av-header-link">Buying guides ↗</Link></div>
-      <p className="av-disclosure">{item.media_status==='complete'?'Verified manufacturer gallery.':item.media_status==='partial'?'Verified photos available; additional angles awaiting verification.':'Model reference only; official HD gallery awaiting verification.'} No unverified prices, inventory or configurations are published.</p>
+      <p className="av-disclosure">{item.media_status==='complete'?item.media_origin==='licensed-independent'?'Verified licensed product gallery (includes independent photography).':'Verified manufacturer gallery.':item.media_status==='partial'?'Verified photos available; additional angles awaiting verification.':'Model reference only; HD gallery awaiting verification.'} No unverified prices, inventory or configurations are published.</p>
     </div><Footer/></main>;
   }
 }
