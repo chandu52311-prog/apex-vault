@@ -257,3 +257,7 @@ body {
 .av-related-link{margin-top:auto;display:flex;justify-content:space-between;gap:10px;color:#e0c28b;font-size:12px;border-top:1px solid #35332d;padding-top:12px}
 @media(max-width:820px){.av-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.av-related-grid{grid-template-columns:1fr}.av-related-heading .av-header-link{white-space:normal}.av-product-quick-actions .av-secondary{padding:10px 12px}}
+
+/* Reference files keep their real pixel dimensions; never imply upscaled HD. */
+.av-reference-stage img.av-detail-img{object-fit:scale-down}
+.av-reference-fit.av-full-zoom:focus-visible{outline:2px solid #d9bd82;outline-offset:-3px}
