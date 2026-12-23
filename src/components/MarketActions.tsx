@@ -1,5 +1,6 @@
 'use client';
 import {useEffect} from 'react';
+import {manufacturerDestination} from '@/lib/product-detail';
 import {useMarket,MarketControls,ReferencePrice} from './MarketPreference';
 import {affiliateFor,amazonIndiaSearch} from '@/data/affiliateLinks';
 import {dealerLink,configurationLink,officialStore,type MarketCode} from '@/data/markets';
@@ -12,6 +13,7 @@ export function MarketSelector({onChange}:{onChange?:(code:MarketCode)=>void}) {
 
 export default function MarketActions({productId,brand,model,kind,category='',manufacturerUrl,collector=false}:{productId:string;brand:string;model:string;kind:string;category?:string;manufacturerUrl:string;collector?:boolean}) {
  const pref=useMarket();
+ const manufacturer=manufacturerDestination(manufacturerUrl);
  const {market}=pref;
  const vehicle=kind==='car'||kind==='bike';
  const dealer=vehicle?dealerLink(brand,market):null;
@@ -24,7 +26,7 @@ export default function MarketActions({productId,brand,model,kind,category='',ma
    <ReferencePrice id={productId} market={market} prices={pref.prices} link/>
    <p className="av-availability">{collector?'Collector reference · allocation not verified':'Availability · confirm with authorized seller'}</p>
    <div className="av-action-links">
-     {manufacturerUrl&&<a href={manufacturerUrl} target="_blank" rel="noopener noreferrer" className="av-primary">{vehicle?'Official model information':kind==='sparePart'?'Official component details':'Official product information'} ↗</a>}
+     {manufacturer&&<a href={manufacturer.href} target="_blank" rel="noopener noreferrer" className="av-primary">{manufacturer.label} ↗</a>}
      {store&&<a className="av-secondary" href={store} target="_blank" rel="noopener noreferrer">Find official store / availability ↗</a>}
      {dealer&&<a href={dealer.url} target="_blank" rel="noopener noreferrer" className="av-secondary">{dealer.label} ↗</a>}
      {configurator&&<a href={configurator} target="_blank" rel="noopener noreferrer" className="av-secondary">Official configurator / colors ↗</a>}
