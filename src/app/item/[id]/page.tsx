@@ -25,18 +25,8 @@ function itemBrand(item: Record<string, unknown>) {
 }
 
 function itemDescription(item: Record<string, unknown>) {
-  const specs = item.specs;
-  const specText = typeof specs === 'object' && specs !== null
-    ? Object.entries(specs as Record<string, unknown>)
-        .filter(([, value]) => typeof value === 'string' || typeof value === 'number')
-        .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`)
-        .join('; ')
-    : '';
-  const description = typeof item.description === 'string' ? item.description : '';
-  return [description, specText]
-    .filter(Boolean)
-    .join(' — ')
-    .slice(0, 300) || `${itemBrand(item)} ${itemName(item)} model information and authorized manufacturer reference from Apex Vault.`;
+  // Raw CMS specifications have not been individually verified; don't advertise them in search snippets.
+  return `${itemBrand(item)} ${itemName(item)} — independent model reference. Confirm exact specifications, regional pricing and current availability with the manufacturer or authorized seller.`.trim();
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -45,7 +35,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!item) {
     return {
       title: 'Luxury Registry Item | Apex Vault',
-      description: 'Explore verified luxury vehicles and flagship technology at Apex Vault.',
+      description: 'This model is not available in the curated catalog.',
+      robots: { index: false, follow: false },
       alternates: { canonical: `${siteUrl}/item/${encodeURIComponent(id)}` },
     };
   }
@@ -86,19 +77,26 @@ export default async function ItemDetailPage({ params }: PageProps) {
   if (!item) notFound();
   {
     const name = itemName(item);
+    const breadcrumb = {
+      '@context':'https://schema.org', '@type':'BreadcrumbList',
+      itemListElement:[
+        {'@type':'ListItem',position:1,name:'Apex Vault',item:siteUrl},
+        {'@type':'ListItem',position:2,name:`${itemBrand(item)} ${name}`.trim(),item:`${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item.id))}`}
+      ]
+    };
     const url = typeof item.manufacturer_url === 'string' ? item.manufacturer_url : null;
     const thumbnail = typeof item.thumbnail_url === 'string' ? item.thumbnail_url : null;
     const officialPhotos = Array.isArray(item.official_photos) ? item.official_photos as OfficialPhoto[] : [];
     const assembly = item._type === 'car' && /911 gt3 rs/i.test(name) ? 'porsche-911-gt3-rs' :
       item._type === 'bike' && /panigale v4 r/i.test(name) ? 'ducati-panigale-v4-r' : null;
-    return <main className="av-site"><div className="av-detail">
+    return <main className="av-site"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb).replace(/</g,'\\u003c')}}/><div className="av-detail">
       <Link href="/" className="av-header-link">← Back to the collection</Link>
       <div className="av-detail-grid">
         <div>{officialPhotos.length ? <OfficialProductGallery key={String(item.id)} photos={officialPhotos} title={name}/> : <>{thumbnail ? <img className="av-detail-img" src={thumbnail} alt={name}/> : <div className="av-detail-img av-no-photo"><span>{itemBrand(item)}</span><small>Photography awaiting verification</small></div>}
         {typeof item.thumbnail_attribution === 'string' && <p className="av-disclosure">Model reference photo · {item.thumbnail_attribution}{typeof item.thumbnail_source === 'string' && <> · <a href={item.thumbnail_source} target="_blank" rel="noopener noreferrer">Photo source</a></>}{typeof item.thumbnail_license === 'string' && <> · <a href={item.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a></>}</p>}</>}</div>
         <div><p className="av-kicker">{itemBrand(item)} · {String(item.category ?? item.tier ?? 'Collection')}</p><h1>{name}</h1>
           {Boolean(item.fitment) && <p>{String(item.fitment)}</p>}
-          <p>{typeof item.description === 'string' ? item.description : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>
+          <p>{item._type==='sparePart' && typeof item.description==='string' ? item.description : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>
           <MarketActions productId={String(item.id)} brand={itemBrand(item)} model={name} kind={String(item._type)} category={String(item.category??'')} manufacturerUrl={url??''} collector={Boolean(item.collector)}/>
           {assembly && <p><Link href={'/assembly/'+assembly} className="av-header-link">Explore assembly studio ↗</Link></p>}
         </div>
