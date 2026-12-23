@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, TouchEvent } from 'react';
 import type { OfficialPhoto } from '@/sanity/lib/official-gallery';
 import { galleryThumbnail, galleryView, shiftGallery, galleryPreview, galleryResponsiveSources } from '@/sanity/lib/gallery-view';
@@ -18,6 +18,9 @@ export default function OfficialProductGallery({ photos, title }: { photos: Offi
   const opener = useRef<HTMLButtonElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const { current, angles, finishes, index } = galleryView(photos, selected);
+  useEffect(() => {
+    if (viewerOpen && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [viewerOpen]);
   if (!current) return null;
 
   const rememberFailure = (id: string, thumbnail = false) => {
@@ -43,7 +46,7 @@ export default function OfficialProductGallery({ photos, title }: { photos: Offi
     const dx = end.clientX - start.x, dy = end.clientY - start.y;
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 1 : -1);
   };
-  const open = () => { setZoom(false); if (dialog.current && !dialog.current.open) { setViewerOpen(true); dialog.current.showModal(); } };
+  const open = () => { setZoom(false); setViewerOpen(true); };
   const close = () => dialog.current?.close();
   const picture = (inViewer = false) => {
     const id = current.assetId;
