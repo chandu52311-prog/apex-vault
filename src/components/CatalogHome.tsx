@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
+import {useSavedProducts} from '@/components/SaveProductButton';
 import { MarketControls, ReferencePrice, useMarket } from './MarketPreference';
 import { marketInfo, marketPrice, regionalPriority } from '@/data/marketExperience';
 import { type CatalogRecord } from '@/sanity/lib/quality';
@@ -32,7 +33,7 @@ export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:
  const [brand,setBrand]=useState('all');
  const [sort,setSort]=useState('regional');
  const [limit,setLimit]=useState(12);
- const [saved,setSaved]=useState<string[]>([]);
+ const {saved,toggleSave}=useSavedProducts();
  const [onlySaved,setOnlySaved]=useState(false);
  const [referenceFilters,setReferenceFilters]=useState(emptyReferenceFilters);
  const [comparison,setComparison]=useState<string[]>([]);
@@ -41,7 +42,6 @@ export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:
  const {market,city,prices}=pref;
  const marketName=marketInfo(market)[1];
  useEffect(()=>{setTab(initialTab);setQuery('');setBrand('all');setLimit(12);setComparison([]);setReferenceFilters(emptyReferenceFilters)},[initialTab]);
- useEffect(()=>{try{const v=JSON.parse(localStorage.getItem('apex-saved')||'[]');if(Array.isArray(v))setSaved(v.filter(x=>typeof x==='string'))}catch{}},[]);
  const active=tabs.find(t=>t.id===tab)!;
  const brands=useMemo(()=>[...new Set(catalog[tab].map(i=>val(i.brand || i.vehicle_system)).filter(Boolean))].sort(),[catalog,tab]);
  const filtered=useMemo(()=>{
@@ -54,7 +54,6 @@ export default function CatalogHome({catalog,errors,initialTab='cars'}:{catalog:
  const featured=catalog[tab].find(i=>tab==='cars'&&val(i.model_name).includes('Revuelto')&&i.thumbnail_url)||catalog[tab].find(i=>i.thumbnail_url)||catalog.cars.find(i=>i.thumbnail_url);
  const heroCategory=catalog[tab].includes(featured!)?tab:'cars';
  function select(t:Tab,scroll=false){if(t!==tab)setComparison([]);setTab(t);setBrand('all');setQuery('');setLimit(12);setOnlySaved(false);setReferenceFilters(emptyReferenceFilters);window.history.replaceState(null,'','/collections/'+t);if(scroll)document.getElementById('collection')?.scrollIntoView({behavior:'smooth'});}
- function toggleSave(id:string){const next=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];setSaved(next);try{localStorage.setItem('apex-saved',JSON.stringify(next))}catch{}}
  const total=Object.values(catalog).reduce((sum,items)=>sum+items.length,0);
  return <main className="av-site av-vault-home">
   <header className="av-header">
