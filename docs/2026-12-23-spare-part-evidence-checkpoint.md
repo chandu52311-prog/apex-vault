@@ -6,7 +6,7 @@ Continue existing PR #3, branch `codex/verified-gallery-resume`. Prior checkpoin
 - Verified manufacturer part numbers and listed model years for two **existing curated code references**, not the 500 legacy CMS rows.
 - Part number and year evidence displayed on product details, comparison, collection cards; search supports these numbers and filters distinguish evidence listed vs pending.
 - Source link and installation/race restrictions included, unknown part numbers suppressed. Brand attribution corrected for all nine curated references.
-- 67/67 dependency-free regression tests passed on Node 24 in reconstructed test subset. Full local build, lint, schema validation, 390/820/1440 browser widths remain outstanding. Vercel latest status pending when this note was created.
+- 67/67 dependency-free regression tests passed on Node 24 in reconstructed test subset. Full local build, lint, schema validation, 390/820/1440 browser widths remain outstanding. Vercel preview build for 263bf2b77d8c83cb12f2bee15fe103ca99e1854e succeeded. Desktop browser on branch preview confirmed: listed filter 2, pending filter 7, exact 96482681AA search 1, comparison displayed both numbers and years, Ducati product detail linked the manufacturer fitment source and showed track-use restrictions. Browser also exposed duplicated brand in page title; patched SEO metadata at 64697732e27bbb8f85e213313f36eca86ac590f7 (new preview check pending).
 
 | Existing curated reference | Manufacturer part number | Listed fitment | Evidence URL |
 |---|---|---|---|
@@ -41,4 +41,4 @@ Do not count structural classification as completed individual product verificat
 - No manufacturer part numbers confirmed for the remaining four Manthey references; obtain kit component identifiers and exact 992.1 application evidence individually.
 
 ## Rollback
-Revert the five part-evidence code/test commits individually if necessary, retaining unrelated prior development. Prior checkpoint is available. No CMS restoration required; no merge, bulk publishing or production deploy authorized.
+Revert the five part-evidence code/test commits and follow-up metadata fix individually if necessary, retaining unrelated prior development. Prior checkpoint is available. No CMS restoration required; no merge, bulk publishing or production deploy authorized.
