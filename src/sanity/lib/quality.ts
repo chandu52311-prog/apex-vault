@@ -36,14 +36,23 @@ const brandSites: Record<string,string> = {
   'hp':'https://www.hp.com/', 'oneplus':'https://www.oneplus.com/', 'xiaomi':'https://www.mi.com/',
   'sony':'https://www.sony.com/', 'honor':'https://www.honor.com/', 'vivo':'https://www.vivo.com/',
 };
+// Exact normalized model references; not evidence of local stock, trim, year or image rights.
+const modelSites: Record<string,string> = {
+  'ducati panigale v4 r':'https://www.ducati.com/in/en/bikes/panigale/panigale-v4-r-2026',
+  'apple iphone 16 pro max':'https://support.apple.com/en-us/121032',
+  'apple macbook pro 16 (m4 family)':'https://support.apple.com/en-in/121554',
+  'samsung galaxy s25 ultra':'https://www.samsung.com/in/smartphones/galaxy-s25-ultra/',
+  'asus proart p16':'https://www.asus.com/in/laptops/for-creators/proart/',
+  'porsche 911 gt3 rs':'https://www.porsche.com/international/models/911/911-gt3-rs/911-gt3-rs/',
+  'bugatti tourbillon':'https://newsroom.bugatti.com/press-releases/the-bugatti-tourbillon-an-automotive-icon-pour-leternite',
+  'mclaren 750s coupe':'https://www.mclaren.com/cars/gl_en/750s',
+  'kawasaki ninja h2r':'https://www.kawasaki.com/EN-US/motorcycle/ninja/hypersport/ninja-h2r',
+  'lamborghini huracan sto':'https://www.lamborghini.com/en-en/history/huracan-sto',
+  'lamborghini revuelto':'https://www.lamborghini.com/en-en/models/revuelto-models/revuelto',
+  'xiaomi 15 ultra':'https://www.mi.com/global/product/xiaomi-15-ultra/specs/',
+};
 export function manufacturerUrl(row: CatalogRecord): string | undefined {
-  const model = text(row.model_name).toLowerCase();
-  if (model.includes('panigale v4 r')) return 'https://www.ducati.com/in/en/bikes/panigale/panigale-v4-r-2026';
-  if (model.includes('iphone 16 pro max')) return 'https://support.apple.com/en-us/121032';
-  if (model.includes('macbook pro 16')) return 'https://support.apple.com/en-in/121554';
-  if (model.includes('galaxy s25 ultra')) return 'https://www.samsung.com/in/smartphones/galaxy-s25-ultra/';
-  if (model.includes('proart p16')) return 'https://www.asus.com/in/laptops/for-creators/proart/';
-  return brandSites[text(row.brand).toLowerCase()];
+  return modelSites[photoKey(row)] ?? brandSites[text(row.brand).toLowerCase()];
 }
 const photoOverrides: Record<string, [string,string,string,string]> = {
   'Lamborghini Huracan STO': ['https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Hurac%C3%A1n_STO.jpg/960px-Hurac%C3%A1n_STO.jpg','Mathious Ier · CC0','https://commons.wikimedia.org/wiki/File:Hurac%C3%A1n_STO.jpg','https://creativecommons.org/publicdomain/zero/1.0/'],
