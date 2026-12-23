@@ -113,10 +113,11 @@ export async function getSanityCatalogItem(
   id: string,
 ) {
   const row = await fetchSanity<Record<string, unknown> | null>(
-    `*[_type == $type && (_id == $id || slug.current == $id)][0] ${catalogProjection}`,
+    `*[_type == $type && !(_id in path("drafts.**")) && (_id == $id || slug.current == $id)][0] ${catalogProjection}`,
     { type, id },
   );
-  return row ? prepare(row,type,true) : null;
+  if (!row) return null;
+  return getSanityItemByIdentifier(id,type);
 }
 
 export async function getSanityItemByIdentifier(
@@ -131,11 +132,16 @@ export async function getSanityItemByIdentifier(
   const typeFilter = type ? '&& _type == $type' : '';
   const params: Record<string, string> = type ? { id, type } : { id };
   const row = await fetchSanity<Record<string, unknown> | null>(
-    `*[_type in ["car", "bike", "gadget"] && (_id == $id || slug.current == $id) ${typeFilter}][0] ${itemProjection}`,
+    `*[_type in ["car", "bike", "gadget"] && !(_id in path("drafts.**")) && (_id == $id || slug.current == $id) ${typeFilter}][0] ${itemProjection}`,
     params,
   );
   if (!row) return null;
-  return prepare(row,row._type as SanityCatalogType,true);
+  const kind = row._type as SanityCatalogType;
+  // Direct URLs must follow the same curated identity rules as collection cards.
+  // Unreviewed alternative records remain in CMS for research, not public product pages.
+  const curated = await getSanityCatalog(kind);
+  if (!curated.some(model => model.id === row.id && model._id === row._id)) return null;
+  return prepare(row,kind,true);
 }
 
 export async function getSanitySpareParts(): Promise<Record<string, unknown>[]> {
