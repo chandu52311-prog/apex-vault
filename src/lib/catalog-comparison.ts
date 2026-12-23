@@ -25,7 +25,7 @@ export function comparisonItems(catalog: readonly CatalogRecord[], ids: readonly
 }
 
 export function comparisonGalleryStatus(item: CatalogRecord): string {
-  if (item.media_status === 'complete') return 'Verified manufacturer gallery';
+  if (item.media_status === 'complete') return item.media_origin==='licensed-independent'?'Verified licensed product gallery':'Verified manufacturer gallery';
   if (item.media_status === 'partial') return 'Verified photos; more angles pending';
   if (item.media_status === 'reference') return 'Model reference photograph';
   return 'Verified photography pending';
