@@ -4,6 +4,9 @@ import Footer from '@/components/Footer';
 import type { Metadata } from 'next';
 import { getSanityItemByIdentifier } from '@/sanity/lib/catalog';
 import OfficialProductGallery from '@/components/OfficialProductGallery';
+import ReferenceProductPhoto from '@/components/ReferenceProductPhoto';
+import { detailCollection, detailCollections, licensedReferencePhoto, photoEvidence } from '@/lib/product-detail';
+import { deviceKind } from '@/sanity/lib/quality';
 import type {OfficialPhoto} from '@/sanity/lib/official-gallery';
 import VehicleSpin from '@/components/VehicleSpin';
 import MarketActions from '@/components/MarketActions';
@@ -77,24 +80,36 @@ export default async function ItemDetailPage({ params }: PageProps) {
   if (!item) notFound();
   {
     const name = itemName(item);
+    const collection = detailCollection(item._type, deviceKind(item));
+    const collectionLabel = detailCollections.find(entry => entry.id === collection)?.label;
+    const collectionHref = collection ? '/collections/'+collection : '/';
     const breadcrumb = {
       '@context':'https://schema.org', '@type':'BreadcrumbList',
       itemListElement:[
         {'@type':'ListItem',position:1,name:'Apex Vault',item:siteUrl},
-        {'@type':'ListItem',position:2,name:`${itemBrand(item)} ${name}`.trim(),item:`${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item.id))}`}
+        ...(collectionLabel ? [{'@type':'ListItem',position:2,name:collectionLabel,item:siteUrl+collectionHref}] : []),
+        {'@type':'ListItem',position:collectionLabel?3:2,name:`${itemBrand(item)} ${name}`.trim(),item:`${siteUrl}/item/${encodeURIComponent(String(item.slug ?? item.id))}`}
       ]
     };
     const url = typeof item.manufacturer_url === 'string' ? item.manufacturer_url : null;
-    const thumbnail = typeof item.thumbnail_url === 'string' ? item.thumbnail_url : null;
     const officialPhotos = Array.isArray(item.official_photos) ? item.official_photos as OfficialPhoto[] : [];
+    const referencePhoto = licensedReferencePhoto(item);
+    const evidence = photoEvidence(item.media_status,officialPhotos.length,Boolean(referencePhoto));
     const assembly = item._type === 'car' && /911 gt3 rs/i.test(name) ? 'porsche-911-gt3-rs' :
       item._type === 'bike' && /panigale v4 r/i.test(name) ? 'ducati-panigale-v4-r' : null;
-    return <main className="av-site"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb).replace(/</g,'\\u003c')}}/><div className="av-detail">
-      <Link href="/" className="av-header-link">← Back to the collection</Link>
+    return <main className="av-site av-product-page"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb).replace(/</g,'\\u003c')}}/>
+      <header className="av-detail-header">
+        <Link href="/" className="av-brand"><img className="av-mark" src="/apex-vault-logo.png" alt="" width={72} height={72}/><span>APEX <strong>VAULT</strong><small>Global luxury discovery</small></span></Link>
+        <nav aria-label="Product collections">{detailCollections.map(entry=><Link key={entry.id} href={'/collections/'+entry.id} aria-current={entry.id===collection?'page':undefined}>{entry.label}</Link>)}</nav>
+      </header>
+      <div className="av-detail">
+      <nav className="av-detail-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link>{collectionLabel&&<><span aria-hidden="true">/</span><Link href={collectionHref}>{collectionLabel}</Link></>}<span aria-hidden="true">/</span><span aria-current="page">{name}</span></nav>
       <div className="av-detail-grid">
-        <div>{officialPhotos.length ? <OfficialProductGallery key={String(item.id)} photos={officialPhotos} title={name}/> : <>{thumbnail ? <img className="av-detail-img" src={thumbnail} alt={name}/> : <div className="av-detail-img av-no-photo"><span>{itemBrand(item)}</span><small>Photography awaiting verification</small></div>}
-        {typeof item.thumbnail_attribution === 'string' && <p className="av-disclosure">Model reference photo · {item.thumbnail_attribution}{typeof item.thumbnail_source === 'string' && <> · <a href={item.thumbnail_source} target="_blank" rel="noopener noreferrer">Photo source</a></>}{typeof item.thumbnail_license === 'string' && <> · <a href={item.thumbnail_license} target="_blank" rel="noopener noreferrer">License</a></>}</p>}</>}</div>
-        <div><p className="av-kicker">{itemBrand(item)} · {String(item.category ?? item.tier ?? 'Collection')}</p><h1>{name}</h1>
+        <div className="av-detail-photography">
+          {officialPhotos.length ? <OfficialProductGallery key={String(item.id)} photos={officialPhotos} title={name}/> : <ReferenceProductPhoto key={String(item.id)} photo={referencePhoto} title={name} brand={itemBrand(item)}/>}
+          <div className="av-photo-evidence"><span className={'av-photo-evidence-status'+(officialPhotos.length?' av-photo-evidence-approved':'')}>{evidence.label}</span><p>{evidence.detail}</p>{!officialPhotos.length&&url&&<a href={url} target="_blank" rel="noopener noreferrer">View manufacturer information ↗</a>}</div>
+        </div>
+        <div className="av-product-summary"><p className="av-kicker">{itemBrand(item)} · {String(item.category ?? item.tier ?? 'Collection')}</p><h1>{name}</h1>
           {Boolean(item.fitment) && <p>{String(item.fitment)}</p>}
           <p>{item._type==='sparePart' && typeof item.description==='string' ? item.description : 'Explore this model with the manufacturer. Specifications, trims, colors, availability and pricing vary by market and model year.'}</p>
           <MarketActions productId={String(item.id)} brand={itemBrand(item)} model={name} kind={String(item._type)} category={String(item.category??'')} manufacturerUrl={url??''} collector={Boolean(item.collector)}/>
@@ -102,6 +117,7 @@ export default async function ItemDetailPage({ params }: PageProps) {
         </div>
       </div>
       {(item._type==='car'||item._type==='bike')&&<VehicleSpin id={String(item.id)} title={name}/>}
+      <div className="av-detail-continue"><Link href={collectionHref} className="av-secondary">← Browse {collectionLabel?.toLowerCase()??'all collections'}</Link><Link href="/guides" className="av-header-link">Buying guides ↗</Link></div>
       <p className="av-disclosure">{item.media_status==='complete'?'Verified manufacturer gallery.':item.media_status==='partial'?'Verified photos available; additional angles awaiting verification.':'Model reference only; official HD gallery awaiting verification.'} No unverified prices, inventory or configurations are published.</p>
     </div><Footer/></main>;
   }
