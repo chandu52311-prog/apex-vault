@@ -25,3 +25,36 @@ export function licensedReferencePhoto(item:Record<string,unknown>){
  const credit=typeof item.thumbnail_attribution==='string'?item.thumbnail_attribution.trim():'';
  return url&&source&&license&&credit?{url,source,license,credit}:null;
 }
+
+type DetailRow=Record<string,unknown>;
+const clean=(value:unknown)=>typeof value==='string'?value.trim():'';
+const identity=(row:DetailRow)=>[clean(row.brand),clean(row.model_name??row.name)].join('|').toLowerCase();
+export function selectRelatedProducts(current:DetailRow,candidates:DetailRow[],limit=3){
+ if(!Number.isInteger(limit)||limit<1)return [];
+ const currentId=clean(current.id),currentName=identity(current);
+ const seen=new Set<string>([currentName]),ids=new Set<string>([currentId]);
+ const matches=candidates.filter(row=>row._type===current._type&&clean(row.id)&&clean(row.model_name??row.name)&&clean(row.id)!==currentId&&identity(row)!==currentName);
+ const rank=(row:DetailRow)=>{
+  const brand=clean(current.brand),category=clean(current.category),platform=clean(current.compatible_model_slug);
+  return (platform&&platform===clean(row.compatible_model_slug)?8:0)+(brand&&brand===clean(row.brand)?4:0)+(category&&category===clean(row.category)?2:0)+(licensedReferencePhoto(row)?1:0);
+ };
+ const out:DetailRow[]=[];
+ for(const row of matches.sort((a,b)=>rank(b)-rank(a)||identity(a).localeCompare(identity(b)))){
+  const id=clean(row.id),name=identity(row);
+  if(ids.has(id)||seen.has(name))continue;
+  ids.add(id);seen.add(name);out.push(row);
+  if(out.length===limit)break;
+ }
+ return out;
+}
+export function relatedCardData(current:DetailRow,rows:DetailRow[]){
+ const used=new Set([clean(current.thumbnail_url),clean(current.image_url)].filter(Boolean));
+ return rows.map(row=>{
+  const photo=licensedReferencePhoto(row);
+  const image=photo&&!used.has(photo.url)?photo:null;
+  if(image)used.add(image.url);
+  const approved=typeof row.official_photo_count==='number'?row.official_photo_count:0;
+  return {id:clean(row.id),name:clean(row.model_name??row.name),brand:clean(row.brand)||clean(row.category),category:clean(row.category??row.tier),image:image?.url??null,credit:image?.credit??null,
+    evidence:image?photoEvidence(row.media_status,approved,true).label:'Photography not shown'};
+ });
+}
