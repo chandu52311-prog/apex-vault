@@ -11,8 +11,15 @@ const entries = [
  ['ducati-v4r-brakes','Ducati Performance Pro+ brake package','bike','Brakes','ducati-panigale-v4-r','Panigale V4 R (2026); track configuration',ducati],
  ['ducati-v4r-fairing','Ducati Performance racing fairing','bike','Aero','ducati-panigale-v4-r','Panigale V4 R (2026); track configuration',ducati],
 ] as const;
+// Explicit manufacturer part number and model-year evidence, independent of photo/stock approval.
+const partEvidence: Partial<Record<string,{brand:string;manufacturerPartNumber:string;fitmentEvidenceUrl:string;fitmentYear:number;installationNote:string;partEvidenceStatus:'manufacturer-listed'}>> = {
+ 'akrapovic-s-po-ti-23':{brand:'Akrapovič',manufacturerPartNumber:'S-PO/TI/23',fitmentEvidenceUrl:'https://akrapovic.com/en/car/product/22122?brandId=15&modelId=1287&yearId=7531',fitmentYear:2024,installationNote:'Confirm race system requirements and local road-use approval with the manufacturer.',partEvidenceStatus:'manufacturer-listed'},
+ 'ducati-96482681aa':{brand:'Ducati',manufacturerPartNumber:'96482681AA',fitmentEvidenceUrl:'https://www.ducati.com/ca/en/accessories/ACC013186',fitmentYear:2026,installationNote:'Closed-circuit racing only; single-seater configuration. Manufacturer lists required associated parts 96982291AA, 96982541AA and 97181321AA. Confirm installation with an authorized dealer.',partEvidenceStatus:'manufacturer-listed'},
+};
 export const verifiedParts = entries.map(([id,name,vehicle_system,category,vehicle_id,fitment,manufacturer_url])=>({
  id, name, vehicle_system, category, vehicle_id, compatible_model_slug:vehicle_id, fitment, manufacturer_url,
+ brand:id.startsWith('manthey-')?'Manthey':id.startsWith('ducati-')?'Ducati':'Akrapovič',
+ ...partEvidence[id],
  description: 'Manufacturer-listed component. Confirm exact model year, part number, road approval and installation requirements with the supplier.',
  _type:'sparePart', reference_only:true,
 }));

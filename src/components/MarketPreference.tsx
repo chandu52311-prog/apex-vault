@@ -1,20 +1,32 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {markets,isMarket,type MarketCode} from '@/data/markets';
 import {cityGroups,cityLabel,localeMarket,matchCity,marketPrice,type PriceBook} from '@/data/marketExperience';
 
 export function useMarket(){
  const [preference,setPreference]=useState<{market:MarketCode;city:string}>({market:'OTHER',city:''});
+ const manualSelection=useRef(false);
  useEffect(()=>{
-  let active=true;
-  try{const saved=localStorage.getItem('apex-market')||'';if(isMarket(saved)){
-   const city=matchCity(saved,localStorage.getItem('apex-city')||'');setPreference({market:saved,city});return;
-  }}catch{}
-  const fallback=localeMarket(navigator.language);
-  fetch('/api/market',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
-   if(active)setPreference(old=>{try{if(isMarket(localStorage.getItem('apex-market')||''))return old}catch{} return {market:isMarket(data?.market)?data.market:fallback,city:isMarket(data?.market)?matchCity(data.market,data.city||''):''}})
-  }).catch(()=>{if(active)setPreference(old=>{try{if(isMarket(localStorage.getItem('apex-market')||''))return old}catch{}return {market:fallback,city:''}})});
-  return ()=>{active=false};
+  const controller=new AbortController();
+  // Hydrate browser storage after the server-rendered default; never override an explicit selection.
+  async function hydratePreference(){
+   await Promise.resolve();
+   if(controller.signal.aborted||manualSelection.current)return;
+   try{const saved=localStorage.getItem('apex-market')||'';if(isMarket(saved)){
+    const city=matchCity(saved,localStorage.getItem('apex-city')||'');
+    setPreference({market:saved,city});return;
+   }}catch{}
+   const fallback=localeMarket(navigator.language);
+   try{
+    const response=await fetch('/api/market',{cache:'no-store',signal:controller.signal});
+    const data=response.ok?await response.json():null;
+    if(!controller.signal.aborted&&!manualSelection.current)setPreference({market:isMarket(data?.market)?data.market:fallback,city:isMarket(data?.market)?matchCity(data.market,data.city||''):''});
+   }catch{
+    if(!controller.signal.aborted&&!manualSelection.current)setPreference({market:fallback,city:''});
+   }
+  }
+  void hydratePreference();
+  return ()=>controller.abort();
  },[]);
  const [daily,setDaily]=useState<{market:MarketCode;prices:PriceBook}|null>(null);
  useEffect(()=>{
@@ -23,8 +35,8 @@ export function useMarket(){
   return ()=>controller.abort();
  },[preference.market]);
  const prices=daily?.market===preference.market?daily.prices:undefined;
- const setMarket=(market:MarketCode)=>{setPreference({market,city:''});try{localStorage.setItem('apex-market',market);localStorage.removeItem('apex-city')}catch{}};
- const setCity=(city:string)=>{setPreference(p=>({...p,city}));try{localStorage.setItem('apex-market',preference.market);localStorage.setItem('apex-city',city)}catch{}};
+ const setMarket=(market:MarketCode)=>{manualSelection.current=true;setPreference({market,city:''});try{localStorage.setItem('apex-market',market);localStorage.removeItem('apex-city')}catch{}};
+ const setCity=(city:string)=>{manualSelection.current=true;setPreference(p=>({...p,city}));try{localStorage.setItem('apex-market',preference.market);localStorage.setItem('apex-city',city)}catch{}};
  return {...preference,setMarket,setCity,prices};
 }
 export function MarketControls({market,city,setMarket,setCity}:{market:MarketCode;city:string;setMarket:(v:MarketCode)=>void;setCity:(v:string)=>void}){

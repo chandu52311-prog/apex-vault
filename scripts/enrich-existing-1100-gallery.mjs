@@ -82,7 +82,7 @@ function parseArgs(args) {
   for (const arg of args) {
     if (arg === '--dry-run') parsed.dryRun = true;
     else if (arg === '--resume') parsed.resume = true;
-    else if (arg === '--assign-distinct') parsed.assignDistinct = true;
+    else if (arg === '--assign-distinct') throw new Error('Disabled: legacy variant pools cannot prove exact trim or colour identity.');
     else if (arg.startsWith('--limit=')) parsed.limit = Number(arg.slice('--limit='.length));
     else throw new Error(`Unknown argument: ${arg}`);
   }
@@ -116,38 +116,22 @@ function escapeRegExp(value) {
 }
 
 function queryVariants(doc) {
-  const model = normalizeModel(doc._type === 'sparePart' ? doc.name : doc.model_name);
+  // Do not silently substitute a base model for a special trim or remove a year.
+  const model = String((doc._type === 'sparePart' ? doc.name : doc.model_name) || '').trim();
   const brand = String(doc.brand || '').trim();
-  const trim = normalizeModel(doc.trim);
+  const trim = String(doc.trim || '').trim();
   const year = String(doc.year || '').trim();
-  const identity = [model, trim && !model.toLowerCase().includes(trim.toLowerCase()) ? trim : '', year && !model.includes(year) ? year : '']
-    .filter(Boolean)
-    .join(' ')
-    .trim();
-  const exact = [brand, identity].filter(Boolean).join(' ').trim();
-  if (!exact) return [];
-  const variants = [{ query: exact, specificity: 'exact' }];
-  if (doc._type === 'car' || doc._type === 'bike') {
-    const baseModel = model.replace(/\s+F1\s+Edition$/i, '').trim();
-    const baseIdentity = [baseModel, trim && !baseModel.toLowerCase().includes(trim.toLowerCase()) ? trim : '', year && !baseModel.includes(year) ? year : '']
-      .filter(Boolean)
-      .join(' ')
-      .trim();
-    const base = [brand, baseIdentity].filter(Boolean).join(' ').trim();
-    if (base && base.toLowerCase() !== exact.toLowerCase()) {
-      variants.push({ query: base, specificity: 'base-model' });
-    }
-  }
-  return variants;
+  if (!brand || !model) return [];
+  const identity = [model, trim && !model.toLowerCase().includes(trim.toLowerCase()) ? trim : '',
+    year && !model.includes(year) ? year : ''].filter(Boolean).join(' ');
+  const query = identity.toLowerCase().startsWith(brand.toLowerCase() + ' ') ? identity : brand + ' ' + identity;
+  return [{ query, specificity: 'exact' }];
 }
 
 function discoveryCacheKey(doc) {
-  const brand = String(doc.brand || '').trim().toLowerCase();
-  const model = normalizeModel(doc._type === 'sparePart' ? doc.name : doc.model_name).toLowerCase();
-  const trim = normalizeModel(doc.trim).toLowerCase();
-  const year = String(doc.year || '').trim();
-  const category = String(doc.category || '').trim().toLowerCase();
-  return JSON.stringify([doc._type, category, brand, model, trim, year]);
+  // Version the key: legacy pools were grouped by stripped trim names.
+  return JSON.stringify(['exact-v2', doc._type, String(doc.category || '').trim().toLowerCase(),
+    ...queryVariants(doc).map(variant => variant.query.toLowerCase())]);
 }
 
 async function cachedCandidates(doc, manifest) {
@@ -527,12 +511,8 @@ function mediaFieldsFor(doc, meta, assetIds, candidates) {
     if (uniqueGallery.length === 5) break;
   }
   if (uniqueGallery.length) fields.gallery = uniqueGallery;
-  if (doc.colors?.length) {
-    fields.colors = doc.colors.map((color, index) => {
-      if (validBitmap(meta.colors[index])) return color;
-      return { ...color, image: make(primaryId, color.image, candidateByAsset.get(primaryId)) };
-    });
-  }
+  // Colour-specific images require independently verified colour metadata.
+  // A generic model photograph must never be assigned to a colour swatch.
   return fields;
 }
 
@@ -978,18 +958,7 @@ async function main() {
   const manifest = readManifest();
   manifest.candidatesByModel ||= {};
   await ensureBackup(docs, manifest);
-  const hashByAssetId = new Map(
-    Object.entries(manifest.assetBySha).map(([sha256, assetId]) => [assetId, sha256]),
-  );
-  for (const doc of docs) {
-    if (!manifest.statusById[doc._id]?.verifiedRev) continue;
-    const key = discoveryCacheKey(doc);
-    if (manifest.candidatesByModel[key]) continue;
-    const hashes = [...new Set((doc.gallery || [])
-      .map((image) => hashByAssetId.get(image.asset?._ref))
-      .filter((sha256) => sha256 && manifest.attributionBySha[sha256]))].slice(0, 5);
-    if (hashes.length) manifest.candidatesByModel[key] = hashes;
-  }
+  // Existing manifest statuses remain historical, but do not seed exact-match caches from them.
   const completedIds = new Set(manifest.completedIds || []);
   for (const [id, status] of Object.entries(manifest.statusById)) {
     if (!status.verifiedRev) continue;
