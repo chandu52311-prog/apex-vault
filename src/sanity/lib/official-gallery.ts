@@ -2,10 +2,23 @@
 // permanent hosting and commercial galleries may enter the shared product gallery.
 // Amazon/Flipkart API images are deliberately excluded from this storage path.
 type Row = Record<string, unknown>;
-export type OfficialPhoto = {url:string; assetId:string; width:number; height:number; view:string; finish:string; credit:string; sourceUrl:string; licenseUrl:string; sha256:string; perceptualHash:string};
+export type MediaSourceKind = 'manufacturer' | 'authorized-distributor' | 'open-licensed-photographer';
+export type OfficialPhoto = {sourceKind:MediaSourceKind;url:string; assetId:string; width:number; height:number; view:string; finish:string; credit:string; sourceUrl:string; licenseUrl:string; sha256:string; perceptualHash:string};
 const clean=(v:unknown)=>typeof v==='string'?v.trim():'';
 function https(v:unknown) {
-  try { const u=new URL(clean(v)); return u.protocol==='https:'&&!u.username&&!u.password; } catch {return false;}
+  try { const u=new URL(clean(v)); return u.protocol==='https:'&&!u.username&&!u.password&&!u.port; } catch {return false;}
+}
+// Wikimedia is a permitted fallback only when the individual file has a
+// commercial-use license, source attribution, and exact identity review.
+// NC, ND, arbitrary license URLs, and search-engine previews never qualify.
+export function eligibleMediaSource(sourceKind:unknown,sourceUrl:unknown,licenseUrl:unknown): sourceKind is MediaSourceKind {
+  if(!https(sourceUrl)||!https(licenseUrl))return false;
+  if(sourceKind==='manufacturer'||sourceKind==='authorized-distributor')return true;
+  if(sourceKind!=='open-licensed-photographer')return false;
+  const source=new URL(clean(sourceUrl)),license=new URL(clean(licenseUrl));
+  if(source.hostname!=='commons.wikimedia.org'||!/^\/wiki\/File:/i.test(source.pathname))return false;
+  if(license.hostname!=='creativecommons.org'||license.search||license.hash)return false;
+  return /^\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/zero\/1\.0)\/?$/.test(license.pathname);
 }
 export function galleryIdentity(row:Row) {
   const specs= row.specs && typeof row.specs==='object' ? row.specs as Row : {};
@@ -26,7 +39,7 @@ export function officialGallery(row:Row): OfficialPhoto[] {
     if(!raw||typeof raw!=='object')continue;
     const m=raw as Row;
     if(m.reviewStatus!=='approved'||m.reviewedIdentity!==identity||m.reviewedAssetId!==m.assetId ||
-      !['manufacturer','authorized-distributor'].includes(clean(m.sourceKind))||m.reuseScope!=='commercial-gallery-hosting'||
+      !eligibleMediaSource(m.sourceKind,m.sourceUrl,m.licenseUrl)||m.reuseScope!=='commercial-gallery-hosting'||
       !https(m.sourceUrl)||!https(m.licenseUrl)||!https(m.identityEvidenceUrl)||!clean(m.identityEvidence)||!clean(m.credit)||
       !clean(m.viewLabel)||!clean(m.finishName)||!/^([a-f0-9]{64})$/.test(clean(m.sha256))||!/^([a-f0-9]{16})$/.test(clean(m.perceptualHash))) continue;
     if(!https(m.url)||new URL(clean(m.url)).hostname!=='cdn.sanity.io'||!/^image-(?:[a-f0-9]+)-\d+x\d+-[a-z0-9]+$/.test(clean(m.assetId))||
@@ -41,7 +54,7 @@ export function officialGallery(row:Row): OfficialPhoto[] {
     const width=typeof m.width==='number'?m.width:0,height=typeof m.height==='number'?m.height:0;
     if(width!==Number(assetWidth)||height!==Number(assetHeight)||!Number.isInteger(width)||!Number.isInteger(height)||Math.max(width,height)<1280||Math.min(width,height)<720)continue;
     // Distinct angle labels per exact finish, and no repeated or near-identical files globally.
-    const photo={url:clean(m.url),assetId:clean(m.assetId),width,height,view:clean(m.viewLabel),finish:clean(m.finishName),credit:clean(m.credit),sourceUrl:clean(m.sourceUrl),licenseUrl:clean(m.licenseUrl),sha256:clean(m.sha256),perceptualHash:clean(m.perceptualHash)};
+    const photo:OfficialPhoto={sourceKind:m.sourceKind,url:clean(m.url),assetId:clean(m.assetId),width,height,view:clean(m.viewLabel),finish:clean(m.finishName),credit:clean(m.credit),sourceUrl:clean(m.sourceUrl),licenseUrl:clean(m.licenseUrl),sha256:clean(m.sha256),perceptualHash:clean(m.perceptualHash)};
     if(out.some(p=>p.assetId===photo.assetId||p.url===photo.url||p.sha256===photo.sha256||distance(p.perceptualHash,photo.perceptualHash)<=5||(p.finish.toLowerCase()===photo.finish.toLowerCase()&&p.view.toLowerCase()===photo.view.toLowerCase())))continue;
     out.push(photo);
   }
@@ -67,7 +80,7 @@ export function applyOfficialMedia(raw:Row,normalized:Row,detail=false):Row {
   if(photos.length) {
     const first=photos[0];
     return {...safe,thumbnail_url:first.url,image_url:first.url,thumbnail_attribution:first.credit,thumbnail_source:first.sourceUrl,thumbnail_license:first.licenseUrl,
-      media_status:coverage.complete?'complete':'partial',official_photo_count:photos.length,media_coverage:coverage,...(detail?{official_photos:photos}:{})};
+      media_status:coverage.complete?'complete':'partial',media_origin:photos.every(p=>p.sourceKind!=='open-licensed-photographer')?'manufacturer':'licensed-independent',official_photo_count:photos.length,media_coverage:coverage,...(detail?{official_photos:photos}:{})};
   }
   // Only explicit source + licence metadata can retain a model-reference
   // cover. A legacy alt string that mentions CC is not sufficient.
