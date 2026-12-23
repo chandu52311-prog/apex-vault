@@ -40,15 +40,22 @@ export function auditPilot(backup, current, assets) {
     const cover=inventory[0], gallery=inventory.filter(x=>x.role==='gallery');
     // Structural checks alone NEVER approve identity or visual similarity.
     const isPhoto=x=>Boolean(x?.mime && /^image\/(jpeg|png|webp|avif)$/.test(x.mime));
+    const isHD=x=>isPhoto(x)&&Math.max(x.dimensions?.width??0,x.dimensions?.height??0)>=1280&&Math.min(x.dimensions?.width??0,x.dimensions?.height??0)>=720;
     const missing=[];
-    if (!isPhoto(cover) || Math.max(cover.dimensions?.width??0,cover.dimensions?.height??0)<1280) missing.push('HD photographic cover');
+    if (!isHD(cover)) missing.push('HD photographic cover');
     const distinctGallery= new Set(gallery.filter(x=>isPhoto(x)&&x.ref!==cover.ref).map(x=>x.ref)).size;
-    if (distinctGallery<4 || distinctGallery>5) missing.push('4–5 distinct photographic gallery assets (excluding cover)');
+    const refs=new Set([cover.ref]), hashes=new Set(cover.sha1?[cover.sha1]:[]);
+    let distinctHDGallery=0;
+    for(const photo of gallery){
+      if(!isHD(photo)||!photo.ref||refs.has(photo.ref)||!photo.sha1||hashes.has(photo.sha1))continue;
+      refs.add(photo.ref); hashes.add(photo.sha1); distinctHDGallery++;
+    }
+    if (distinctHDGallery<4 || distinctHDGallery>5) missing.push('4–5 distinct HD photographic gallery assets (excluding cover; file hash required)');
     if (d._type==='sparePart' && (!d.manufacturerPartNumber || !d.fitmentEvidenceUrl)) missing.push('Manufacturer part number and exact fitment evidence');
     missing.push('Manual exact identity, license, image-byte/perceptual and view verification');
     if (d.colors?.length) missing.push('Manufacturer colour and matching image verification');
     return {id,type:d._type,status:draft?'partial':'blocked',draft:Boolean(draft),protectedFieldsUnchanged:true,
-      distinctGallery,missing,inventory};
+      distinctGallery,distinctHDGallery,missing,inventory};
   });
 }
 if (process.argv[1] && new URL(import.meta.url).pathname===process.argv[1]) {
