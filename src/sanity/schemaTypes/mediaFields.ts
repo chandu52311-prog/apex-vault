@@ -10,7 +10,7 @@ export const mediaFields = [
   defineField({ name: 'identityEvidenceUrl', title: 'Exact identity evidence', type: 'url', validation: rule => rule.uri({ scheme: ['https'] }) }),
   defineField({ name: 'identityEvidence', title: 'Exact identity and view evidence', type: 'text',
     description: 'Document model, trim, model year or regional SKU, colour/finish, view, and how the photograph was matched.' }),
-  defineField({ name: 'sourceKind', type: 'string', options: {list: ['manufacturer','authorized-distributor']}, description: 'Official/partner assets only; retailer API media requiring live link refresh must not be uploaded here.' }),
+  defineField({ name: 'sourceKind', type: 'string', options: {list: ['manufacturer','authorized-distributor','open-licensed-photographer']}, description: 'Official/partner assets preferred. Wikimedia fallback requires per-file commercial reuse license, creator credit and exact identity; retailer API media is excluded.' }),
   defineField({ name: 'reuseScope', type: 'string', options: {list: ['commercial-gallery-hosting']}, description: 'Only select after confirming commercial display, storage and gallery rights.' }),
   defineField({ name: 'reviewStatus', type: 'string', options: {list: ['pending','approved','rejected']}, description: 'Manual evidence review. Missing status never qualifies.' }),
   defineField({ name: 'reviewedIdentity', type: 'string', description: 'Exact record identity key from the gallery audit; changes invalidate the prior review.' }),
