@@ -95,7 +95,7 @@ export default function OfficialProductGallery({ photos, title }: { photos: Offi
     </div>}
     <div className="av-gallery-thumbs" aria-label="Product angles">{angles.map(photo => <button key={photo.assetId} type="button" title={photo.view} aria-label={photo.view} aria-pressed={photo.assetId === current.assetId} onClick={() => select(photo.assetId)}>{thumbnail(photo)}</button>)}</div>
     <p className="av-gallery-description" aria-live="polite">{current.finish} · {current.view} · {current.width} × {current.height}</p>
-    <p className="av-disclosure av-gallery-credits">{current.credit} · <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">Original source</a> · <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">Reuse permission</a> · <a href={current.url} target="_blank" rel="noopener noreferrer">Open original HD image</a></p>
+    <p className="av-disclosure av-gallery-credits">{current.sourceKind==='open-licensed-photographer'?'Independent licensed photograph · ':''}{current.credit} · <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">Original source</a> · <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">Reuse permission</a> · <a href={current.url} target="_blank" rel="noopener noreferrer">Open original HD image</a>{current.sourceKind==='open-licensed-photographer'?' · Display previews resized; original license applies.':''}</p>
     <dialog ref={dialog} className="av-gallery-dialog" aria-label={title + ' full-screen gallery'} onClose={() => { setViewerOpen(false); setZoom(false); opener.current?.focus(); }}>
       {viewerOpen && <><div className="av-full-toolbar">
         <div><strong>{title}</strong><small>{current.finish} · {current.view} · {count}</small></div>
