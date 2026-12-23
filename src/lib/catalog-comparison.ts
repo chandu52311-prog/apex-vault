@@ -31,13 +31,33 @@ export function comparisonGalleryStatus(item: CatalogRecord): string {
   return 'Verified photography pending';
 }
 
+// Only explicitly reviewed number/year records with a safe source can expose the identifier.
+export function manufacturerPartEvidence(item: CatalogRecord) {
+ if(item._type!=='sparePart'||item.partEvidenceStatus!=='manufacturer-listed')return null;
+ const number=text(item.manufacturerPartNumber),fitment=text(item.fitment),brand=text(item.brand);
+ const year=item.fitmentYear;
+ if(!number||!fitment||!brand||typeof year!=='number'||!Number.isInteger(year)||year<1900||year>2200)return null;
+ try{
+  const url=new URL(text(item.fitmentEvidenceUrl));
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+  return {number,fitment,year,source:url.href,installationNote:text(item.installationNote)};
+ }catch{return null;}
+}
+export function matchesPartEvidenceFilter(item:CatalogRecord,filter:string){
+ if(filter==='all')return true;
+ if(item._type!=='sparePart')return false;
+ const evidence=manufacturerPartEvidence(item);
+ return filter==='listed'?Boolean(evidence):filter==='pending'?!evidence:false;
+}
+
 export function comparisonRows(items: readonly CatalogRecord[], parts: boolean) {
   const read = (item: CatalogRecord, field: string) => text(item[field]) || 'Not confirmed';
   return [
     {label:'Manufacturer / brand',values:items.map(item=>read(item,'brand'))},
     {label:'Category',values:items.map(item=>read(item,'category'))},
     ...(parts?[{label:'Manufacturer-listed application',values:items.map(item=>read(item,'fitment'))},
-      {label:'Exact part number',values:items.map(item=>item.reference_only ? 'Confirm with supplier' : read(item,'manufacturerPartNumber'))}]:[]),
+      {label:'Manufacturer part number',values:items.map(item=>manufacturerPartEvidence(item)?.number ?? 'Confirm with supplier')},
+      {label:'Listed model year',values:items.map(item=>manufacturerPartEvidence(item)?.year.toString() ?? 'Not confirmed')}]:[]),
     {label:'Photography',values:items.map(comparisonGalleryStatus)},
     {label:'Current availability',values:items.map(()=> 'Confirm with authorized seller')},
   ];
