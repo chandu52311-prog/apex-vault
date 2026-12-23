@@ -58,3 +58,11 @@ export function relatedCardData(current:DetailRow,rows:DetailRow[]){
     evidence:image?photoEvidence(row.media_status,approved,true).label:'Photography not shown'};
  });
 }
+
+// A manufacturer homepage is not a verified product-specific destination.
+export function manufacturerDestination(value:unknown){
+ const href=secureReferenceUrl(value);
+ if(!href)return null;
+ const url=new URL(href);
+ return {href,label:url.pathname==='/'?'Manufacturer website':'Official manufacturer reference'};
+}
