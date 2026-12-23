@@ -1,10 +1,26 @@
 import type {MarketCode} from './markets';
-export type AffiliateLink={productId:string;market:MarketCode;merchant:string;url:string;program:'Amazon'|'CJ'|'Awin';verifiedOn:string};
+export type AffiliateLink={productId:string;market:MarketCode;merchant:string;url:string;program:'Amazon'|'Flipkart'|'CJ'|'Awin';verifiedOn:string;approvedHost:string;destinationEvidence:string};
 // Populate with product-specific, approved program links after account activation and validation.
 // An unconfigured registry must not offer fake affiliate checkout links.
 export const affiliateLinks: AffiliateLink[]=[];
+const amazonHosts:Partial<Record<MarketCode,string>>={IN:'www.amazon.in',US:'www.amazon.com',GB:'www.amazon.co.uk',CA:'www.amazon.ca',AU:'www.amazon.com.au',DE:'www.amazon.de',FR:'www.amazon.fr',JP:'www.amazon.co.jp',SG:'www.amazon.sg',AE:'www.amazon.ae'};
+function safeHttps(value:string){
+ try {const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?url:null} catch {return null}
+}
+export function validAffiliateDestination(link:AffiliateLink,productId:string,market:MarketCode,today=new Date().toISOString().slice(0,10)){
+ if(!productId||link.productId!==productId||link.market!==market||typeof link.merchant!=='string'||!link.merchant.trim()||typeof link.approvedHost!=='string')return false;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(link.verifiedOn)||link.verifiedOn>today)return false;
+ const date=new Date(link.verifiedOn+'T00:00:00Z');
+ if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==link.verifiedOn)return false;
+ const url=safeHttps(link.url),evidence=safeHttps(link.destinationEvidence);
+ if(!url||!evidence||url.hostname!==link.approvedHost.toLowerCase())return false;
+ if(link.program==='Amazon')return url.hostname===amazonHosts[market];
+ if(link.program==='Flipkart')return market==='IN'&&url.hostname==='www.flipkart.com';
+ // Partner redirects must be manually reviewed against an approved destination; no guessed program links.
+ return link.program==='CJ'||link.program==='Awin';
+}
 export function affiliateFor(productId:string,market:MarketCode){
- return affiliateLinks.filter(l=>l.productId===productId&&l.market===market&&l.url.startsWith('https://')&&l.verifiedOn);
+ return affiliateLinks.filter(link=>validAffiliateDestination(link,productId,market));
 }
 
 // Owner-confirmed tracking ID for Amazon.in only. Search pages are deliberately
